@@ -1,3 +1,6 @@
+> **Test build:** download [test-builds/ESR-Filter-Editor-test-0.17.0.zip](test-builds/ESR-Filter-Editor-test-0.17.0.zip)
+> (open it and press "Download raw file") and follow `README.txt` inside: install, what to try, what to send back, undo.
+
 # ESR Filter Editor (milestone 1)
 
 This is a small D2RLoader plugin for Diablo II Resurrected.
