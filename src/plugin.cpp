@@ -14,6 +14,8 @@
 #define NOMINMAX
 #endif
 #include <windows.h>
+#include <shellapi.h>  // ShellExecuteW: the filters folder in File Explorer
+#pragma comment(lib, "shell32.lib")
 #include <shlobj.h>
 #include <knownfolders.h>
 #pragma comment(lib, "shell32.lib")
@@ -693,6 +695,12 @@ public:
     }
     auto FileSoundVolume() -> int override { return LootFilterFileVolume(); }
 
+    void OpenFolder(const std::string& path) override {
+        const std::wstring folder = std::filesystem::path(std::u8string(path.begin(), path.end())).wstring();
+        const auto result = reinterpret_cast<INT_PTR>(ShellExecuteW(nullptr, L"open", folder.c_str(), nullptr, nullptr, SW_SHOWNORMAL));
+        if (result <= 32) LogWarn("Loot Filter Editor: the filters folder could not be opened (" + path + ").");
+    }
+
     void OpenGameSettings() override {
         if (Window) Window->Close();
         if (ThreadsSvc == nullptr || ThreadsSvc->runOnUiThread(Context, &DoOpenNativeLootFilter, nullptr) != D2RL::Threads::Result::Success)
@@ -981,7 +989,7 @@ constexpr D2RL::PluginInfo PluginInfoData{
     .abiVersion  = D2RL_PLUGIN_ABI_VERSION,
     .id          = "sully.loot-filter-editor",
     .name        = "Loot Filter Editor",
-    .version     = "0.17.0",
+    .version     = "0.18.0",
     .author      = "Sully",
     .description = "In-game loot filter editor (milestone 2: the window and its readers).",
     .flags       = D2RL::PluginFlags::Client,

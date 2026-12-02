@@ -49,6 +49,8 @@ public:
     virtual auto FileSoundVolume() -> int = 0;
     // Closes the editor and opens the game's own loot filter screen.
     virtual void OpenGameSettings() = 0;
+    // Opens a folder in Windows' File Explorer.
+    virtual void OpenFolder(const std::string& path) = 0;
 };
 
 }  // namespace esrfe::ui

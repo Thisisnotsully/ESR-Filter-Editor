@@ -73,6 +73,8 @@ public:
     edit::Folders folders;
     auto Folders() -> edit::Folders override { return folders; }
     void OpenGameSettings() override { ++settingsOpened; }
+    std::vector<std::string> openedFolders;
+    void OpenFolder(const std::string& path) override { openedFolders.push_back(path); }
     std::vector<std::pair<std::string, int>> played;
     void PlaySound(const std::string& path, int volume) override { played.emplace_back(path, volume); }
     auto FileSoundVolume() -> int override { return 80; }
@@ -730,6 +732,11 @@ static void ViewTests(const std::shared_ptr<const gamedata::GameData>& game, con
         CHECK(data != nullptr && data->session != nullptr && data->session->IsCopy());
         h.Paint();
         CHECK(h.view->AddRule().visible);
+        // The filters folder opens in File Explorer; the player's own copy can be deleted (an author's cannot).
+        CHECK(h.view->OpenFolder().visible);
+        h.Click(h.view->OpenFolder());
+        CHECK(h.source->openedFolders.size() == 1 && h.source->openedFolders[0] == h.source->folders.user);
+        CHECK(h.view->DeleteFilter().visible == (h.source->info.filterId.rfind("user:", 0) == 0));
         h.platform.pushed.clear();
         h.Click(h.view->AddRule());
         CHECK(h.platform.pushed.size() == 1);

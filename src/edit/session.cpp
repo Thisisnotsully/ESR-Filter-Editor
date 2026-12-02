@@ -271,6 +271,67 @@ auto SelectFilter(const Folders& folders, const std::string& id, std::string& er
     return true;
 }
 
+auto CanDeleteFilter(const Folders& folders, const std::string& id, std::string& error) -> bool {
+    if (id.rfind("user:", 0) != 0 || PathOfId(id, folders).empty()) {
+        error = "only your own filters can be deleted (an author's filter comes back with the next update)";
+        return false;
+    }
+    std::vector<std::string> onTop;
+    for (const SavedVersion& v : SavedVersions(folders.user))
+        if (v.changes.base == id && v.changes.merged != id) onTop.push_back(v.changes.title.empty() ? StemOfId(v.changes.merged) : v.changes.title);
+    if (!onTop.empty()) {
+        std::string names;
+        for (const std::string& n : onTop) names += (names.empty() ? "" : ", ") + n;
+        error = "your versions " + names + " are built on it: delete them first";
+        return false;
+    }
+    return true;
+}
+
+auto DeleteFilter(const Folders& folders, const std::string& id, std::string& switchTo, std::string& error) -> bool {
+    switchTo.clear();
+    if (!CanDeleteFilter(folders, id, error)) return false;
+    std::error_code ec;
+    std::string base;
+    std::vector<std::string> changesFiles;
+    const std::vector<SavedVersion> saved = SavedVersions(folders.user);
+    for (const SavedVersion& v : saved)
+        if (v.changes.merged == id) {
+            changesFiles.push_back(v.path);
+            base = v.changes.base;
+        }
+    const fs::path file = P(PathOfId(id, folders));
+    if (fs::exists(file, ec) && !fs::remove(file, ec)) {
+        error = "could not delete " + U(file) + (ec ? ": " + ec.message() : std::string{});
+        return false;
+    }
+    for (const std::string& c : changesFiles) fs::remove(P(c), ec);
+    // A filter made with the new-filter questions: its folder too, unless another version uses it.
+    if (base.rfind("made:", 0) == 0) {
+        bool used = false;
+        for (const SavedVersion& v : saved) used = used || (v.changes.base == base && v.changes.merged != id);
+        if (const std::string made = PathOfId(base, folders); !used && !made.empty()) fs::remove_all(P(made).parent_path(), ec);
+    }
+    // The game's choice: if it was this filter, the author's filter it came from, or another one.
+    std::string selection;
+    document::Syntax syntax;
+    document::Diag diag;
+    if (ReadText(U(P(folders.user) / "selection.json"), selection) && document::ParseSyntax(selection, syntax, diag)) {
+        const document::Value root = document::ToValue(syntax, selection, syntax.root);
+        const document::Value* active = root.IsObject() ? root.Find("activeFilter") : nullptr;
+        if (active != nullptr && active->IsString() && active->Str() == id) {
+            if (!base.empty() && base.rfind("made:", 0) != 0 && fs::exists(P(PathOfId(base, folders)), ec)) switchTo = base;
+            else
+                for (const FilterChoice& c : ListFilters(folders))
+                    if (c.id != id) {
+                        switchTo = c.id;
+                        break;
+                    }
+        }
+    }
+    return true;
+}
+
 auto ReadText(const std::string& path, std::string& out) -> bool {
     std::ifstream file(P(path), std::ios::binary);
     if (!file) return false;

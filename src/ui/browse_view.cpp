@@ -157,6 +157,50 @@ BrowseView::BrowseView(std::shared_ptr<Source> source) : source_(std::move(sourc
     addRule_.label = "+ Add a rule";
     addRule_.style = overlay::Button::Style::Primary;
     addRule_.onClick = [this](Ui& ui) { StartRule(ui, nullptr); };
+    openFolder_.label = "Open filters folder";
+    openFolder_.font = Font::Small;
+    openFolder_.onClick = [this](Ui&) {
+        const std::string folder = source_->Folders().user;
+        if (!folder.empty()) source_->OpenFolder(folder);
+    };
+    deleteFilter_.label = "Delete this filter";
+    deleteFilter_.font = Font::Small;
+    deleteFilter_.onClick = [this](Ui& ui) {
+        if (!loaded_) return;
+        const std::string id = loaded_->info.filterId;
+        std::string why;
+        overlay::DialogSpec spec;
+        if (!edit::CanDeleteFilter(source_->Folders(), id, why)) {
+            spec.title = "This filter cannot be deleted";
+            spec.message = UiText(why.empty() ? "It is not one of your own filters." : why);
+            spec.confirm = "OK";
+            spec.cancel.clear();
+            spec.confirmIsDefault = true;
+            ui.ShowDialog(spec, [](bool) {});
+            return;
+        }
+        spec.title = UiFormat("Delete {0}?", {loaded_->info.title.empty() ? edit::StemOfId(id) : loaded_->info.title});
+        spec.message = UiText("Its file and your changes to it are deleted for good. The game switches to another filter.");
+        spec.confirm = "Delete";
+        spec.cancel = "Keep it";
+        std::shared_ptr<bool> alive = alive_;
+        ui.ShowDialog(spec, [this, alive, id, &ui](bool yes) {
+            if (!yes || !*alive) return;
+            std::string switchTo, error;
+            if (!edit::DeleteFilter(source_->Folders(), id, switchTo, error)) {
+                switchError_ = UiFormat("Not deleted: {0}", {error});
+                ui.Repaint();
+                return;
+            }
+            switchError_.clear();
+            RebuildFilters(switchTo);  // gone from the list at once
+            if (!switchTo.empty() && edit::SelectFilter(source_->Folders(), switchTo, error)) {
+                switching_ = switchTo;
+                WaitForFilter(switchTo, ui.Now() + 4000, ui);
+            }
+            ui.Repaint();
+        });
+    };
     editRule_.label = "Edit rule";
     editRule_.onClick = [this](Ui& ui) {
         const int row = ruleList_.Selected();
@@ -746,9 +790,17 @@ void BrowseView::Layout(const LayoutContext& c) {
     const bool volume = !empty_ && loaded_ && loaded_->session != nullptr && !loaded_->session->SoundFiles().empty();
     for (Widget* w : std::initializer_list<Widget*>{&volumeLabel_, &volume_, &volumeValue_, &volumeTest_}) w->visible = volume;
     int infoRight = area.right;
+    openFolder_.visible = !source_->Folders().user.empty();
+    deleteFilter_.visible = !empty_ && loaded_ && loaded_->info.filterId.rfind("user:", 0) == 0;
+    for (overlay::Button* b : {&deleteFilter_, &openFolder_}) {
+        if (!b->visible) continue;
+        const int w = m.TextWidth(UiText(b->label), Font::Small) + m.S(20);
+        b->box = Box{infoRight - w, infoTop, infoRight, infoTop + infoHeight};
+        infoRight = b->box.left - gap;
+    }
     if (volume) {
         const int testWidth = m.TextWidth(UiText(volumeTest_.label), Font::Body) + m.S(24);
-        volumeTest_.box = Box{area.right - testWidth, infoTop, area.right, infoTop + infoHeight};
+        volumeTest_.box = Box{infoRight - testWidth, infoTop, infoRight, infoTop + infoHeight};
         const int valueWidth = m.TextWidth("100", Font::Small) + m.S(8);
         volumeValue_.box = Box{volumeTest_.box.left - gap - valueWidth, infoTop, volumeTest_.box.left - gap, infoTop + infoHeight};
         volume_.box = Box{volumeValue_.box.left - m.S(160), infoTop, volumeValue_.box.left - tight, infoTop + infoHeight};
@@ -806,7 +858,7 @@ void BrowseView::Layout(const LayoutContext& c) {
 }
 
 void BrowseView::FocusList(std::vector<Widget*>& out) {
-    out = {&search_, &filterLabel_, &filter_, &editRule_, &addRule_, &help_, &info_, &volumeLabel_, &volume_, &volumeValue_, &volumeTest_,
+    out = {&search_, &filterLabel_, &filter_, &editRule_, &addRule_, &help_, &openFolder_, &deleteFilter_, &info_, &volumeLabel_, &volume_, &volumeValue_, &volumeTest_,
            &sectionList_, &count_, &ruleList_, &message_};
 }
 

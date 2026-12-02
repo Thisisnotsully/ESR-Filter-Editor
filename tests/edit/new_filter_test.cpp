@@ -232,6 +232,17 @@ int main(int argc, char** argv) {
         CHECK(s.Open(merged, (user / "My first filter.json").string(), folders, error) && s.IsCopy() && !s.NeedsName());
         CHECK(s.BaseId() == "made:My first filter.json");
         CHECK(!CreateFilter(folders, starter, r, merged, error));  // the name is taken
+        // Deleting it: the file, its changes and the made filter go, and the game goes back to Sully's filter.
+        std::string switchTo;
+        CHECK(!CanDeleteFilter(folders, "repo:QoL-Filter/Sullys-QoL-Filter.json", error));  // the author's: not the player's to delete
+        CHECK(!DeleteFilter(folders, "made:My first filter.json", switchTo, error));
+        CHECK(CanDeleteFilter(folders, merged, error));
+        CHECK(DeleteFilter(folders, merged, switchTo, error));
+        CHECK(!fs::exists(user / "My first filter.json") && !fs::exists(user / "esr-filter-editor" / "made" / "My first filter"));
+        CHECK(!fs::exists(user / "esr-filter-editor" / "My first filter.changes.json"));
+        CHECK(switchTo == "repo:QoL-Filter/Sullys-QoL-Filter.json");
+        CHECK(fs::exists(user / "QoL-Filter" / "Sullys-QoL-Filter.json"));  // the author's filter stays
+        CHECK(CreateFilter(folders, starter, r, merged, error));  // the name is free again
         fs::remove_all(root);
     }
 

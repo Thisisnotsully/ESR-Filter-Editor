@@ -48,6 +48,13 @@ struct FilterChoice {
 auto ListFilters(const Folders& folders) -> std::vector<FilterChoice>;
 // Makes `id` the loot filter's active filter (selection.json); the loot filter loads it a moment later.
 auto SelectFilter(const Folders& folders, const std::string& id, std::string& error) -> bool;
+// Whether the player may delete `id`: a filter in their own folder ("user:"), not an author's download or the
+// mod's. `error` says why not (also when other versions are built on it).
+auto CanDeleteFilter(const Folders& folders, const std::string& id, std::string& error) -> bool;
+// Deletes a player's filter: the file, the editor's changes for it, and the made filter behind it when it was made
+// with the new-filter questions and nothing else uses that. When the game used it, `switchTo` is the filter to go to
+// instead (the author's filter it was a version of, else the first other filter; "" when there is none).
+auto DeleteFilter(const Folders& folders, const std::string& id, std::string& switchTo, std::string& error) -> bool;
 
 // The player's versions of a filter (their copies with changes on top), by the author's filter's id.
 struct Version {

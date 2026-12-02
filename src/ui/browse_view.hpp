@@ -131,6 +131,8 @@ public:
     auto HelpButton() -> overlay::Button& { return help_; }
     auto AddRule() -> overlay::Button& { return addRule_; }
     auto EditRule() -> overlay::Button& { return editRule_; }
+    auto OpenFolder() -> overlay::Button& { return openFolder_; }
+    auto DeleteFilter() -> overlay::Button& { return deleteFilter_; }
     auto Volume() -> overlay::Slider& { return volume_; }
     auto VolumeTest() -> overlay::Button& { return volumeTest_; }
     void ChooseSection(int row);  // a row of the left list, as showing
@@ -182,6 +184,8 @@ private:
     overlay::Button help_;  // the guide
     overlay::Button addRule_;
     overlay::Button editRule_;  // the rule chosen in the list, in the rule steps
+    overlay::Button openFolder_;    // the loot filter's filters folder in File Explorer
+    overlay::Button deleteFilter_;  // the filter in use, when it is the player's own
     DraftMaker pendingDraft_;  // the hover key's rule, waiting for the filter
     bool pendingRule_ = false;
     ItemRules pendingItem_;

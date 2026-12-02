@@ -54,10 +54,11 @@ auto HelpTopics() -> const std::vector<HelpTopic>& {
              "The author's filter is never changed. Your first change makes your own version of it: you name it, and the game switches to it.",
              "You can have several versions of one filter, each with its own changes. Choose one in the Filter list.",
              "When the author updates the filter, your changes are put on top of the new version. If you both changed the same thing, the editor asks which to keep.",
+             "Open filters folder shows the folder your filters are saved in. Delete this filter (when the game uses one of your own) deletes it for good and switches the game to another filter; an author's filter cannot be deleted.",
          }},
         {"A new filter",
          {
-             "+ New filter..., at the bottom of the Filter list, makes a filter from scratch. It starts from Sully's QoL Filter's choices.",
+             "+ New filter..., at the bottom of the Filter list, makes a filter from scratch. It starts from your copy of Sully's QoL Filter (get it with the ESR launcher), so it always starts from the latest version.",
              "Every step is already filled in: change what you like, or go straight to Check.",
              "Each part can be turned off, and each of its steps given other strictness levels, a character level, a gold amount, or added again.",
              "Style sets the colours of the label styles. Create makes the filter and switches the game to it.",
