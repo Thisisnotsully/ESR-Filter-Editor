@@ -37,13 +37,14 @@ void PaintTick(Canvas& canvas, const Box& row, int indent, bool on) {
 NewFilterView::NewFilterView(std::shared_ptr<Source> source, std::function<void(Ui&, const std::string&)> created)
     : source_(std::move(source)), created_(std::move(created)) {
     std::string error;
-    ready_ = edit::LoadStarter(source_->Folders().starter, starter_, error);
+    const edit::Folders folders = source_->Folders();
+    ready_ = edit::LoadStarter(folders.starter.empty() ? edit::FindQoLFolder(folders.user) : folders.starter, starter_, error);
     problem_.translate = false;
     problem_.font = Font::Small;
     problem_.flags = kLeft;
     problem_.useThemeColor = false;
     if (!ready_) {
-        problem_.text = UiFormat("The new-filter starter could not be read: {0}", {error});
+        problem_.text = error;
         starter_.steps = {{"name", "Name", ""}};
     }
     recipe_ = ready_ ? edit::DefaultRecipe(starter_, false) : edit::Recipe{};

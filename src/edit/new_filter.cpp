@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstdlib>
 #include <filesystem>
+#include <map>
 #include <set>
 
 #include "changes.h"
@@ -110,29 +111,69 @@ auto Recipe::NextAddedId() const -> std::string {
     return "W" + id;
 }
 
+namespace {
+
+// The wizard's steps and the parts of Sully's QoL Filter each one edits (tools/starter/make_starter.py).
+constexpr const char* kWizardMap =
+#include "wizard_map.inc"
+    ;
+
+// "Highlights and Labels" + "Runes" -> "highlightsAndLabelsrunes", as make_starter.py names them.
+auto PartKey(const std::string& part, const std::string& section) -> std::string {
+    std::string words = part + section, key;
+    bool up = true;
+    for (char c : words) {
+        const bool letter = (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z');
+        if (!letter) {
+            up = c != '\'';  // Python's title(): a letter after an apostrophe stays small
+            continue;
+        }
+        key += up ? static_cast<char>(c >= 'a' && c <= 'z' ? c - 32 : c) : static_cast<char>(c >= 'A' && c <= 'Z' ? c + 32 : c);
+        up = false;
+    }
+    if (!key.empty() && key[0] >= 'A' && key[0] <= 'Z') key[0] = static_cast<char>(key[0] + 32);
+    return key;
+}
+
+}  // namespace
+
+auto FindQoLFolder(const std::string& userFolder) -> std::string {
+    std::error_code ec;
+    if (userFolder.empty() || !fs::is_directory(P(userFolder), ec)) return {};
+    std::string found;
+    for (const fs::directory_entry& entry : fs::directory_iterator(P(userFolder), ec)) {
+        if (!entry.is_directory(ec) || !fs::exists(entry.path() / "Sullys-QoL-Filter.json", ec)) continue;
+        if (fs::exists(entry.path() / ".esr-repo.json", ec)) return U(entry.path());  // the launcher's copy first
+        if (found.empty()) found = U(entry.path());
+    }
+    return found;
+}
+
 auto LoadStarter(const std::string& folder, Starter& out, std::string& error) -> bool {
     out = Starter{};
     out.folder = folder;
-    std::string partsText;
-    if (!ReadText(U(P(folder) / "parts.json"), partsText) || !ReadText(U(P(folder) / "starter-filter.json"), out.filterText)) {
-        error = "the new-filter starter is missing from " + folder;
+    if (folder.empty() || !ReadText(U(P(folder) / "Sullys-QoL-Filter.json"), out.filterText)) {
+        error = "Sully's QoL Filter is not in your LootFilters folder. Get it with the ESR launcher, then try again.";
         return false;
     }
     std::vector<document::Diag> diags;
     if (!document::Document::Parse(out.filterText, out.filter, diags)) {
-        error = "the starter filter could not be read: " + (diags.empty() ? std::string{} : diags.front().message);
+        error = "Sully's QoL Filter could not be read: " + (diags.empty() ? std::string{} : diags.front().message);
         return false;
     }
     Value root;
-    if (!ReadValue(partsText, root, error) || !root.IsObject()) {
-        error = "parts.json could not be read: " + error;
+    if (!ReadValue(kWizardMap, root, error) || !root.IsObject()) {
+        error = "the wizard's map could not be read: " + error;
         return false;
     }
-    out.from = Str(root.Find("from"));
+    const document::Settings& settings = out.filter.GetSettings();
+    out.from = settings.title + (settings.version.empty() ? "" : " " + settings.version);
     if (const Value* towns = root.Find("towns"); towns != nullptr && towns->IsArray())
         for (const Value& t : towns->array) out.towns.push_back(Int(&t, 0));
     if (const Value* steps = root.Find("steps"); steps != nullptr && steps->IsArray())
         for (const Value& s : steps->array) out.steps.push_back({Str(s.Find("key")), Str(s.Find("title")), Str(s.Find("help"))});
+    // The parts of the steps: only the rules this copy has; a rule is in one part.
+    std::set<std::string> used;
     if (const Value* parts = root.Find("parts"); parts != nullptr && parts->IsArray()) {
         for (const Value& p : parts->array) {
             StarterPart part;
@@ -146,14 +187,43 @@ auto LoadStarter(const std::string& folder, Starter& out, std::string& error) ->
             part.minimal = Bool(p.Find("minimal"), false);
             if (const Value* rules = p.Find("rules"); rules != nullptr && rules->IsArray())
                 for (const Value& r : rules->array)
-                    if (out.filter.FindRule(r.Str()) >= 0) part.rules.push_back(r.Str());
-            out.parts.push_back(std::move(part));
+                    if (out.filter.FindRule(r.Str()) >= 0 && used.insert(r.Str()).second) part.rules.push_back(r.Str());
+            if (!part.rules.empty()) out.parts.push_back(std::move(part));
         }
     }
-    if (const Value* looks = root.Find("looks"); looks != nullptr && looks->IsArray())
-        for (const Value& l : looks->array) out.looks.push_back({Str(l.Find("style")), Str(l.Find("label"))});
+    // Every other rule: announcement and label parts, one per section of the filter, in the filter's order.
+    const auto& headings = out.filter.Headings();
+    const auto name = [&headings](int h) { return h >= 0 && h < static_cast<int>(headings.size()) ? headings[static_cast<std::size_t>(h)].name : std::string{}; };
+    std::vector<std::pair<int, int>> order;
+    std::map<std::pair<int, int>, std::vector<std::string>> bySection;
+    for (const document::Rule& r : out.filter.Rules()) {
+        if (r.disabled || r.id.empty() || used.count(r.id) != 0) continue;
+        const std::pair<int, int> where{r.part, r.section};
+        if (bySection.find(where) == bySection.end()) order.push_back(where);
+        bySection[where].push_back(r.id);
+        used.insert(r.id);
+    }
+    for (const auto& where : order) {
+        const std::string part = name(where.first), section = name(where.second);
+        StarterPart p;
+        p.key = PartKey(part, section);
+        p.step = "announce";
+        p.kind = StarterPart::Kind::Effect;
+        p.label = section.empty() ? part : part == "Highlights and Labels" ? section : part + ": " + section;
+        p.rows = false;
+        p.minimal = true;
+        p.rules = bySection[where];
+        out.parts.push_back(std::move(p));
+    }
+    // The styles the Style step recolours: those with a border, a background or a beam.
+    const Value* styleNames = root.Find("styleNames");
+    for (const document::Style& style : out.filter.Styles()) {
+        if (style.value.Find("labelBorder") == nullptr && style.value.Find("labelBackground") == nullptr && style.value.Find("droplight") == nullptr) continue;
+        const Value* label = styleNames != nullptr ? styleNames->Find(style.name) : nullptr;
+        out.looks.push_back({style.name, label != nullptr && label->IsString() ? label->Str() : style.name});
+    }
     if (out.parts.empty() || out.filter.GetSettings().filterLevels.empty()) {
-        error = "the new-filter starter has no parts or no levels";
+        error = "Sully's QoL Filter has no rules or no levels";
         return false;
     }
     return true;
@@ -525,12 +595,9 @@ auto MakeFilter(const Starter& starter, const Recipe& recipe, bool icons, std::s
 
 auto CreateFilter(const Folders& folders, const Starter& starter, const Recipe& recipe, std::string& mergedId, std::string& error) -> bool {
     if (!CheckVersionName(folders, recipe.name, error)) return false;
-    // Icons from Sully's filter when the player has it (13 MB: not shipped with the editor).
-    fs::path icons;
+    // Sounds and icons from the player's copy of Sully's filter, the one the wizard started from.
     std::error_code ec;
-    for (const fs::directory_entry& entry : fs::directory_iterator(P(folders.user), ec))
-        if (entry.is_directory(ec) && fs::exists(entry.path() / "Sullys-QoL-Filter.json", ec) && fs::is_directory(entry.path() / "icons", ec))
-            icons = entry.path() / "icons";
+    const fs::path icons = fs::is_directory(P(starter.folder) / "icons", ec) ? P(starter.folder) / "icons" : fs::path{};
     std::string text;
     if (!MakeFilter(starter, recipe, !icons.empty(), text, error)) return false;
 

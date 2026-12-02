@@ -1,7 +1,8 @@
 // A filter made from scratch by the new-filter wizard (standard C++ only; tested on Linux).
 //
-// The starter (data/new-filter, made by tools/starter/make_starter.py) is a whole filter and its parts: which rules
-// each wizard part is. The player's answers (a Recipe) say which parts are on, the levels and character levels of
+// The starter is the player's own copy of Sully's QoL Filter (LootFilters\QoL-Filter, kept up to date by the ESR
+// launcher) and the wizard's map built into the editor (wizard_map.inc, made by tools/starter/make_starter.py): which
+// rules each wizard part is; every other rule falls into an announcement part of its section. The player's answers (a Recipe) say which parts are on, the levels and character levels of
 // each step, the filter's levels, and the label colours. MakeFilter applies them to the starter filter.
 //
 // A made filter is a version like any other: its base is
@@ -58,6 +59,9 @@ struct Starter {
     [[nodiscard]] auto Levels() const -> int { return static_cast<int>(filter.GetSettings().filterLevels.size()); }
 };
 
+// The folder of the player's copy of Sully's QoL Filter in the loot filter's folder ("" when there is none).
+auto FindQoLFolder(const std::string& userFolder) -> std::string;
+// Reads <folder>\Sullys-QoL-Filter.json with the wizard's map. `error` says what is missing.
 auto LoadStarter(const std::string& folder, Starter& out, std::string& error) -> bool;
 
 using Rgb3 = std::array<int, 3>;

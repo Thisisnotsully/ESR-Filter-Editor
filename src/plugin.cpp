@@ -533,7 +533,6 @@ auto EditorFolders() -> esrfe::edit::Folders {
     }
     if (folders.user.empty()) folders.user = DefaultUserFolder();
     folders.shipped = Utf8(PluginDir.parent_path().parent_path() / L"LootFilters");
-    folders.starter = Utf8(DataDir / L"new-filter");  // installed with the editor (data\new-filter)
     return folders;
 }
 

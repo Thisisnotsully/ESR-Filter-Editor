@@ -1,15 +1,14 @@
 #!/usr/bin/env python3
-"""Makes the new-filter wizard's starter (data/new-filter) from Sully's QoL Filter.
+"""Makes the new-filter wizard's map (src/edit/wizard_map.inc) from Sully's QoL Filter.
 
-    python3 -I tools/starter/make_starter.py <QoL-Filter folder> data/new-filter
+    python3 -I tools/starter/make_starter.py <QoL-Filter folder> src/edit/wizard_map.inc
 
-Writes:
-  starter-filter.json  a copy of the filter: the wizard edits it (levels, steps, parts turned off, styles)
-  parts.json           the wizard's steps and parts: which of the filter's rules each part is, and how it is edited
-  sounds/              the filter's sounds (icons are not copied: 13 MB; the editor takes them from the player's
-                       QoL-Filter folder when it is there)
+The wizard starts from the player's own copy of Sully's QoL Filter (LootFilters/QoL-Filter, kept up to date by the
+ESR launcher); the editor only carries this map: its steps, the parts each step edits (by rule id), and the names
+of the styles the Style step recolours. Rules in no part become announcement parts, one per section of the filter,
+when the wizard opens (so a new rule needs a line here only when it should be a step of its own).
 
-Every rule of the filter must be in exactly one part: the script stops when one is left out or in two.
+The script checks the map against the filter: every rule id must exist and be in one part only.
 """
 import json
 import os
@@ -183,26 +182,21 @@ def main():
             continue
         looks.append({"style": name, "label": names.get(name, name)})
 
-    os.makedirs(out, exist_ok=True)
-    shutil.copyfile(os.path.join(src, "Sullys-QoL-Filter.json"), os.path.join(out, "starter-filter.json"))
-    sounds = os.path.join(out, "sounds")
-    os.makedirs(sounds, exist_ok=True)
-    for f in sorted(os.listdir(os.path.join(src, "sounds"))):
-        if f.lower().endswith((".mp3", ".wav", ".flac")):
-            shutil.copyfile(os.path.join(src, "sounds", f), os.path.join(sounds, f))
     doc = {
-        "formatVersion": 1,
-        "about": "The ESR Filter Editor's new-filter wizard: its steps, and the parts of starter-filter.json each step edits. Made by tools/starter/make_starter.py.",
-        "from": data.get("title", "") + " " + data.get("version", ""),
+        "about": "The ESR Filter Editor's new-filter wizard: its steps and the parts of Sully's QoL Filter each step edits. Made by tools/starter/make_starter.py.",
+        "checkedWith": data.get("title", "") + " " + data.get("version", ""),
         "towns": [1, 40, 75, 103, 109],
         "steps": STEPS,
-        "parts": parts,
-        "looks": looks,
+        "parts": [p for p in parts if p["kind"] != "effect"],
+        "styleNames": names,
     }
-    with open(os.path.join(out, "parts.json"), "w", encoding="utf-8", newline="\n") as f:
-        json.dump(doc, f, ensure_ascii=False, indent=1)
-        f.write("\n")
-    print("%d rules in %d parts, %d looks, from %s" % (len(order), len(parts), len(looks), doc["from"]))
+    text = json.dumps(doc, ensure_ascii=False, separators=(",", ":"))
+    with open(out, "w", encoding="utf-8", newline="\n") as f:
+        f.write("// Made by tools/starter/make_starter.py: do not edit by hand.\n")
+        f.write('R"wizardmap(' + text + ')wizardmap"\n')
+    print("%d rules: %d in %d step parts, the rest in %d announcement parts; checked with %s" % (
+        len(order), sum(len(p["rules"]) for p in parts if p["kind"] != "effect"), len([p for p in parts if p["kind"] != "effect"]),
+        len([p for p in parts if p["kind"] == "effect"]), doc["checkedWith"]))
 
 
 if __name__ == "__main__":

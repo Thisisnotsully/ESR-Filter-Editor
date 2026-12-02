@@ -1,5 +1,5 @@
-// The new-filter wizard's filter maker, on the real starter (data/new-filter).
-//   new_filter_test <data/new-filter> [<out folder>]   (out: the made filters, for tools/filtercheck)
+// The new-filter wizard's filter maker, on Sully's QoL Filter (tests/data/QoL-Filter) and the wizard's map.
+//   new_filter_test <QoL-Filter folder> [<out folder>]   (out: the made filters, for tools/filtercheck)
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
@@ -61,6 +61,22 @@ int main(int argc, char** argv) {
     if (!error.empty()) std::printf("  %s\n", error.c_str());
     if (starter.parts.empty()) return 1;
     CHECK(starter.Levels() == 4 && starter.steps.size() == 10 && starter.looks.size() > 10);
+    // Every rule of the filter is in one part: the map's step parts, then one announcement part per section.
+    {
+        std::set<std::string> seen;
+        std::size_t inParts = 0, effects = 0;
+        for (const StarterPart& p : starter.parts) {
+            inParts += p.rules.size();
+            effects += p.kind == StarterPart::Kind::Effect ? 1 : 0;
+            for (const std::string& id : p.rules) CHECK(seen.insert(id).second);
+        }
+        CHECK(static_cast<int>(inParts) == starter.filter.ActiveCount() && effects > 20 && starter.Part("gold") != nullptr && starter.Part("labelBackground") != nullptr);
+        CHECK(starter.Part("highlightsAndLabelsrunes") != nullptr && starter.Part("highlightsAndLabelsrunes")->label == "Runes");
+        CHECK(starter.from.find("Sully's QoL Filter") == 0);
+        Starter none;
+        std::string why;
+        CHECK(!LoadStarter("", none, why) && why.find("ESR launcher") != std::string::npos);
+    }
     // Every rule in exactly one part.
     {
         std::set<std::string> seen;
@@ -191,6 +207,12 @@ int main(int argc, char** argv) {
         const fs::path user = root / "LootFilters";
         fs::create_directories(user);
         Folders folders{user.string(), (root / "shipped").string()};
+        // The launcher's copy of Sully's filter is the one the wizard finds.
+        CHECK(FindQoLFolder(folders.user).empty());
+        fs::create_directories(user / "QoL-Filter");
+        fs::copy_file(fs::path(argv[1]) / "Sullys-QoL-Filter.json", user / "QoL-Filter" / "Sullys-QoL-Filter.json");
+        std::ofstream(user / "QoL-Filter" / ".esr-repo.json") << "{}";
+        CHECK(fs::path(FindQoLFolder(folders.user)).filename() == "QoL-Filter");
         std::string merged;
         Recipe r = DefaultRecipe(starter, false);
         r.name = "bad/name";
