@@ -1376,14 +1376,14 @@ static void ViewTests(const std::shared_ptr<const gamedata::GameData>& game, con
             layout();
             CHECK(wizard->StepKey() == "gold" && wizard->Lines().size() > 10);
             CHECK(wizard->Lines()[0].row < 0 && wizard->LineText(1).find("gold") != std::string::npos);
-            wizard->List().Select(2, nullptr);  // R071: up to 99 gold from clvl 20
+            wizard->List().Select(2, nullptr);  // R072: up to 99 gold from clvl 20
             wizard->List().onSelect(2, wf);
             layout();
             CHECK(wizard->Clvl().visible && wizard->Amount().visible && wizard->AddStep().visible);
             wizard->Clvl().onChange(25, wf);
             wizard->AddStep().onClick(wf);
             const edit::PartChoice* gold = wizard->Answers().Part("gold");
-            CHECK(gold != nullptr && gold->rows.size() == 14 && gold->rows[1].clvl == 25 && gold->rows[2].copyOf == "R071");
+            CHECK(gold != nullptr && gold->rows.size() == 14 && gold->rows[1].clvl == 25 && gold->rows[2].copyOf == "R072");
             wf.Paint(h.platform.canvas);
             // Gear: white gear off.
             wizard->GoTo(5);

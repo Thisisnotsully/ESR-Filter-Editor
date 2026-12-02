@@ -42,18 +42,18 @@ STEPS = [
 # minimal: on in the "minimal" start.
 PARTS = [
     # Always show
-    ("protect", "show", "mythUniques", "Mythical uniques", R(1, 2), True,
+    ("protect", "show", "mythUniques", "Mythical uniques", R(2, 3), True,
      "Mythical uniques, Lich King Essence amulets included."),
-    ("protect", "show", "ethereal", "Ethereal weapons with 0 or 2+ sockets", R(3, 6), True,
+    ("protect", "show", "ethereal", "Ethereal weapons with 0 or 2+ sockets", R(4, 7), True,
      "Ethereal weapons good for runewords, by tier; ethereal Mythical bases on every level."),
-    ("protect", "show", "skillBases", "Bases with +All Skills, summons or +3 to a skill tab", R(7, 9), True,
+    ("protect", "show", "skillBases", "Bases with +All Skills, summons or +3 to a skill tab", R(8, 10), True,
      "White and superior gear with +All Skills, +1 Summons Limit, or +3 or more to a skill tab."),
-    ("protect", "show", "valuables", "S-tier materials and high runes", R(10, 10), True,
+    ("protect", "show", "valuables", "S-tier materials and high runes", R(11, 11), True,
      "S-tier crafting materials, runes Mal and up, gold and purple ESR runes and their decals."),
-    ("protect", "show", "superiorRolls", "Superior bases with the best special rolls", R(52, 68), True,
+    ("protect", "show", "superiorRolls", "Superior bases with the best special rolls", R(54, 70), True,
      "Superior gloves, belts, helms, boots, missile weapons and crossbows with their top rolls (and lower rolls on the lower levels)."),
     # Gold and potions
-    ("gold", "hide", "gold", "Gold piles", R(70, 82), True,
+    ("gold", "hide", "gold", "Gold piles", R(71, 83), True,
      "Small gold piles. Each step hides piles up to an amount, from a filter level and a character level."),
     ("gold", "hide", "minorPotions", "Minor healing and mana potions", R(84, 84), True, ""),
     ("gold", "hide", "lightPotions", "Light healing and mana potions", ["R085", "R090"], True, ""),
@@ -65,27 +65,27 @@ PARTS = [
      "Stamina, antidote and thawing potions, tomes and scrolls."),
     ("junk", "hide", "ancientScrolls", "Ancient Scrolls", R(96, 96), False, ""),
     ("junk", "hide", "chippedGems", "Chipped gems and skulls", R(97, 97), True, ""),
-    ("junk", "hide", "flawedGems", "Flawed gems and skulls", R(100, 101), False, ""),
-    ("junk", "hide", "standardGems", "Standard gems and skulls", R(102, 103), False, ""),
-    ("junk", "hide", "moreGems", "More gem and skull grades", R(98, 99), False, ""),
-    ("junk", "hide", "rejuvs", "Small rejuvenation potions", ["R133", "R135"], False, ""),
-    ("junk", "hide", "lowMaps", "Tier 1 maps", R(134, 134), False, ""),
-    ("junk", "hide", "decipherer", "Ancient Decipherer", R(136, 136), False, ""),
+    ("junk", "hide", "flawedGems", "Flawed gems and skulls", R(99, 100), False, ""),
+    ("junk", "hide", "standardGems", "Standard gems and skulls", R(101, 102), False, ""),
+    ("junk", "hide", "moreGems", "Flawless gems and skulls", R(98, 98), False, ""),
+    ("junk", "hide", "rejuvs", "Small rejuvenation potions", R(132, 132), False, ""),
+    ("junk", "hide", "lowMaps", "Tier 1 maps", R(133, 133), False, ""),
+    ("junk", "hide", "decipherer", "Ancient Decipherer", R(134, 134), False, ""),
     # Gear
-    ("gear", "hide", "inferior", "Inferior (cracked, damaged) items", R(104, 104), True, ""),
-    ("gear", "hide", "normalGear", "White weapons and armour", ["R105", "R106", "R109"], False,
+    ("gear", "hide", "inferior", "Inferior (cracked, damaged) items", R(103, 103), True, ""),
+    ("gear", "hide", "normalGear", "White weapons and armour", ["R104", "R105", "R108"], False,
      "White gear with at most 1 socket; on higher levels all white gear."),
-    ("gear", "hide", "superiorGear", "Superior weapons and armour without +All Skills", ["R110", "R111", "R116"], False, ""),
-    ("gear", "hide", "magicGear", "Magic weapons and armour", R(107, 108), False, ""),
-    ("gear", "hide", "quivers", "Arrows and bolts", ["R112", "R114", "R117"], False, ""),
-    ("gear", "hide", "rareGear", "Rare weapons and armour", ["R113", "R115", "R118"], False, ""),
-    ("gear", "hide", "mythicalBases", "White Mythical bases", R(124, 124), False, ""),
+    ("gear", "hide", "superiorGear", "Superior weapons and armour without +All Skills", ["R109", "R110", "R115"], False, ""),
+    ("gear", "hide", "magicGear", "Magic weapons and armour", R(106, 107), False, ""),
+    ("gear", "hide", "quivers", "Arrows and bolts", ["R111", "R113", "R116"], False, ""),
+    ("gear", "hide", "rareGear", "Rare weapons and armour", ["R112", "R114", "R117"], False, ""),
+    ("gear", "hide", "mythicalBases", "White Mythical bases", R(123, 123), False, ""),
     # Uniques, sets, jewellery, coupons
-    ("uniques", "hide", "uniqueGear", "Unique weapons and armour by tier", ["R119", "R121", "R123"], False, ""),
-    ("uniques", "hide", "setItems", "Set items by tier", ["R120", "R122"], False, ""),
-    ("uniques", "hide", "jewellery", "Magic rings, amulets, class jewellery and charms", ["R125", "R127", "R128", "R131"], False, ""),
-    ("uniques", "hide", "normalCoupons", "Normal Ancient Coupons", ["R126", "R129", "R132"], False, ""),
-    ("uniques", "hide", "exceptionalCoupons", "Exceptional Ancient Coupons", R(130, 130), False, ""),
+    ("uniques", "hide", "uniqueGear", "Unique weapons and armour by tier", ["R118", "R120", "R122"], False, ""),
+    ("uniques", "hide", "setItems", "Set items by tier", ["R119", "R121"], False, ""),
+    ("uniques", "hide", "jewellery", "Magic rings, amulets, class jewellery and charms", ["R124", "R126", "R127", "R130"], False, ""),
+    ("uniques", "hide", "normalCoupons", "Normal Ancient Coupons", ["R125", "R128", "R131"], False, ""),
+    ("uniques", "hide", "exceptionalCoupons", "Exceptional Ancient Coupons", R(129, 129), False, ""),
 ]
 # Announcements and labels: one part per section of the filter, for what is left.
 EFFECT_SECTIONS_ROWS = False
@@ -129,7 +129,7 @@ def main():
         s = line.strip()
         m = re.match(r"// ==== (.*)", s)
         if m:
-            part = m.group(1)
+            part, sec = m.group(1), None
             continue
         m = re.match(r"// ---- (.*)", s)
         if m:
@@ -158,11 +158,9 @@ def main():
             continue
         sections.setdefault(where[i], []).append(i)
     for (p, s), ids in sections.items():
-        key = re.sub(r"[^A-Za-z]", "", (p + s).title())
+        key = re.sub(r"[^A-Za-z]", "", (p + (s or "")).title())
         key = key[0].lower() + key[1:]
-        label = s if p in ("Highlights and Labels",) else p + ": " + s
-        if p == "Hide by Strictness" and s == "Gold":
-            label = "Gold: large-pile announcement and $$ names"
+        label = p if s is None else s if p in ("Highlights and Labels",) else p + ": " + s
         for i in ids:
             used[i] = key
         parts.append({"key": key, "step": "announce", "kind": "effect", "label": label, "help": "", "rules": ids,

@@ -1,7 +1,7 @@
 {
  "formatVersion": 1,
  "about": "The ESR Filter Editor's new-filter wizard: its steps, and the parts of starter-filter.json each step edits. Made by tools/starter/make_starter.py.",
- "from": "Sully's QoL Filter 0.9.6",
+ "from": "Sully's QoL Filter 0.9.10",
  "towns": [
   1,
   40,
@@ -65,8 +65,8 @@
    "label": "Mythical uniques",
    "help": "Mythical uniques, Lich King Essence amulets included.",
    "rules": [
-    "R001",
-    "R002"
+    "R002",
+    "R003"
    ],
    "rows": true,
    "minimal": true
@@ -78,10 +78,10 @@
    "label": "Ethereal weapons with 0 or 2+ sockets",
    "help": "Ethereal weapons good for runewords, by tier; ethereal Mythical bases on every level.",
    "rules": [
-    "R003",
     "R004",
     "R005",
-    "R006"
+    "R006",
+    "R007"
    ],
    "rows": true,
    "minimal": true
@@ -93,9 +93,9 @@
    "label": "Bases with +All Skills, summons or +3 to a skill tab",
    "help": "White and superior gear with +All Skills, +1 Summons Limit, or +3 or more to a skill tab.",
    "rules": [
-    "R007",
     "R008",
-    "R009"
+    "R009",
+    "R010"
    ],
    "rows": true,
    "minimal": true
@@ -107,7 +107,7 @@
    "label": "S-tier materials and high runes",
    "help": "S-tier crafting materials, runes Mal and up, gold and purple ESR runes and their decals.",
    "rules": [
-    "R010"
+    "R011"
    ],
    "rows": true,
    "minimal": true
@@ -119,8 +119,6 @@
    "label": "Superior bases with the best special rolls",
    "help": "Superior gloves, belts, helms, boots, missile weapons and crossbows with their top rolls (and lower rolls on the lower levels).",
    "rules": [
-    "R052",
-    "R053",
     "R054",
     "R055",
     "R056",
@@ -135,7 +133,9 @@
     "R065",
     "R066",
     "R067",
-    "R068"
+    "R068",
+    "R069",
+    "R070"
    ],
    "rows": true,
    "minimal": true
@@ -147,7 +147,6 @@
    "label": "Gold piles",
    "help": "Small gold piles. Each step hides piles up to an amount, from a filter level and a character level.",
    "rules": [
-    "R070",
     "R071",
     "R072",
     "R073",
@@ -159,7 +158,8 @@
     "R079",
     "R080",
     "R081",
-    "R082"
+    "R082",
+    "R083"
    ],
    "rows": true,
    "minimal": true
@@ -273,8 +273,8 @@
    "label": "Flawed gems and skulls",
    "help": "",
    "rules": [
-    "R100",
-    "R101"
+    "R099",
+    "R100"
    ],
    "rows": true,
    "minimal": false
@@ -286,8 +286,8 @@
    "label": "Standard gems and skulls",
    "help": "",
    "rules": [
-    "R102",
-    "R103"
+    "R101",
+    "R102"
    ],
    "rows": true,
    "minimal": false
@@ -296,11 +296,10 @@
    "key": "moreGems",
    "step": "junk",
    "kind": "hide",
-   "label": "More gem and skull grades",
+   "label": "Flawless gems and skulls",
    "help": "",
    "rules": [
-    "R098",
-    "R099"
+    "R098"
    ],
    "rows": true,
    "minimal": false
@@ -312,8 +311,7 @@
    "label": "Small rejuvenation potions",
    "help": "",
    "rules": [
-    "R133",
-    "R135"
+    "R132"
    ],
    "rows": true,
    "minimal": false
@@ -325,7 +323,7 @@
    "label": "Tier 1 maps",
    "help": "",
    "rules": [
-    "R134"
+    "R133"
    ],
    "rows": true,
    "minimal": false
@@ -337,7 +335,7 @@
    "label": "Ancient Decipherer",
    "help": "",
    "rules": [
-    "R136"
+    "R134"
    ],
    "rows": true,
    "minimal": false
@@ -349,7 +347,7 @@
    "label": "Inferior (cracked, damaged) items",
    "help": "",
    "rules": [
-    "R104"
+    "R103"
    ],
    "rows": true,
    "minimal": true
@@ -361,9 +359,9 @@
    "label": "White weapons and armour",
    "help": "White gear with at most 1 socket; on higher levels all white gear.",
    "rules": [
+    "R104",
     "R105",
-    "R106",
-    "R109"
+    "R108"
    ],
    "rows": true,
    "minimal": false
@@ -375,9 +373,9 @@
    "label": "Superior weapons and armour without +All Skills",
    "help": "",
    "rules": [
+    "R109",
     "R110",
-    "R111",
-    "R116"
+    "R115"
    ],
    "rows": true,
    "minimal": false
@@ -389,8 +387,8 @@
    "label": "Magic weapons and armour",
    "help": "",
    "rules": [
-    "R107",
-    "R108"
+    "R106",
+    "R107"
    ],
    "rows": true,
    "minimal": false
@@ -402,9 +400,9 @@
    "label": "Arrows and bolts",
    "help": "",
    "rules": [
-    "R112",
-    "R114",
-    "R117"
+    "R111",
+    "R113",
+    "R116"
    ],
    "rows": true,
    "minimal": false
@@ -416,9 +414,9 @@
    "label": "Rare weapons and armour",
    "help": "",
    "rules": [
-    "R113",
-    "R115",
-    "R118"
+    "R112",
+    "R114",
+    "R117"
    ],
    "rows": true,
    "minimal": false
@@ -430,7 +428,7 @@
    "label": "White Mythical bases",
    "help": "",
    "rules": [
-    "R124"
+    "R123"
    ],
    "rows": true,
    "minimal": false
@@ -442,9 +440,9 @@
    "label": "Unique weapons and armour by tier",
    "help": "",
    "rules": [
-    "R119",
-    "R121",
-    "R123"
+    "R118",
+    "R120",
+    "R122"
    ],
    "rows": true,
    "minimal": false
@@ -456,8 +454,8 @@
    "label": "Set items by tier",
    "help": "",
    "rules": [
-    "R120",
-    "R122"
+    "R119",
+    "R121"
    ],
    "rows": true,
    "minimal": false
@@ -469,10 +467,10 @@
    "label": "Magic rings, amulets, class jewellery and charms",
    "help": "",
    "rules": [
-    "R125",
+    "R124",
+    "R126",
     "R127",
-    "R128",
-    "R131"
+    "R130"
    ],
    "rows": true,
    "minimal": false
@@ -484,9 +482,9 @@
    "label": "Normal Ancient Coupons",
    "help": "",
    "rules": [
-    "R126",
-    "R129",
-    "R132"
+    "R125",
+    "R128",
+    "R131"
    ],
    "rows": true,
    "minimal": false
@@ -498,10 +496,22 @@
    "label": "Exceptional Ancient Coupons",
    "help": "",
    "rules": [
-    "R130"
+    "R129"
    ],
    "rows": true,
    "minimal": false
+  },
+  {
+   "key": "labelBackground",
+   "step": "announce",
+   "kind": "effect",
+   "label": "Label Background",
+   "help": "",
+   "rules": [
+    "R787"
+   ],
+   "rows": false,
+   "minimal": true
   },
   {
    "key": "dropAnnouncementscraftingReagents",
@@ -510,14 +520,14 @@
    "label": "Drop Announcements: Crafting reagents",
    "help": "",
    "rules": [
-    "R011",
     "R012",
     "R013",
     "R014",
     "R015",
     "R016",
     "R017",
-    "R018"
+    "R018",
+    "R019"
    ],
    "rows": false,
    "minimal": true
@@ -529,12 +539,12 @@
    "label": "Drop Announcements: Uniques and sets",
    "help": "",
    "rules": [
-    "R019",
     "R020",
     "R021",
     "R022",
     "R023",
-    "R024"
+    "R024",
+    "R025"
    ],
    "rows": false,
    "minimal": true
@@ -546,9 +556,9 @@
    "label": "Drop Announcements: Coupons",
    "help": "",
    "rules": [
-    "R025",
     "R026",
-    "R027"
+    "R027",
+    "R028"
    ],
    "rows": false,
    "minimal": true
@@ -560,7 +570,7 @@
    "label": "Drop Announcements: Class jewellery",
    "help": "",
    "rules": [
-    "R028"
+    "R029"
    ],
    "rows": false,
    "minimal": true
@@ -572,82 +582,81 @@
    "label": "Drop Announcements: Perfect gems",
    "help": "",
    "rules": [
-    "R029"
+    "R030"
    ],
    "rows": false,
    "minimal": true
   },
   {
-   "key": "superiorBaseStatTagsskillBonuses",
+   "key": "dropAnnouncementsgold",
    "step": "announce",
    "kind": "effect",
-   "label": "Superior Base Stat Tags: Skill bonuses",
+   "label": "Drop Announcements: Gold",
    "help": "",
    "rules": [
-    "R030",
-    "R031",
-    "R032"
+    "R031"
    ],
    "rows": false,
    "minimal": true
   },
   {
-   "key": "superiorBaseStatTagsattributesLifeManaAndResists",
+   "key": "superiorBasesskillBonuses",
    "step": "announce",
    "kind": "effect",
-   "label": "Superior Base Stat Tags: Attributes, life, mana and resists",
+   "label": "Superior Bases: Skill bonuses",
    "help": "",
    "rules": [
+    "R032",
     "R033",
-    "R034",
+    "R034"
+   ],
+   "rows": false,
+   "minimal": true
+  },
+  {
+   "key": "superiorBasesattributesLifeManaAndResists",
+   "step": "announce",
+   "kind": "effect",
+   "label": "Superior Bases: Attributes, life, mana and resists",
+   "help": "",
+   "rules": [
     "R035",
     "R036",
     "R037",
     "R038",
     "R039",
-    "R040"
+    "R040",
+    "R041",
+    "R042"
    ],
    "rows": false,
    "minimal": true
   },
   {
-   "key": "superiorBaseStatTagsdamagePerLevel",
+   "key": "superiorBasesdamagePerLevel",
    "step": "announce",
    "kind": "effect",
-   "label": "Superior Base Stat Tags: Damage per level",
+   "label": "Superior Bases: Damage per level",
    "help": "",
    "rules": [
-    "R041",
-    "R042",
     "R043",
     "R044",
     "R045",
-    "R046"
-   ],
-   "rows": false,
-   "minimal": true
-  },
-  {
-   "key": "superiorBaseStatTagsskillTabBases",
-   "step": "announce",
-   "kind": "effect",
-   "label": "Superior Base Stat Tags: Skill-tab bases",
-   "help": "",
-   "rules": [
+    "R046",
     "R047",
-    "R048",
-    "R049"
+    "R048"
    ],
    "rows": false,
    "minimal": true
   },
   {
-   "key": "superiorBaseStatTagsglovesBeltsBootsAndHelms",
+   "key": "superiorBasesskillTabBases",
    "step": "announce",
    "kind": "effect",
-   "label": "Superior Base Stat Tags: Gloves, belts, boots and helms",
+   "label": "Superior Bases: Skill-tab bases",
    "help": "",
    "rules": [
+    "R049",
     "R050",
     "R051"
    ],
@@ -655,14 +664,14 @@
    "minimal": true
   },
   {
-   "key": "hideByStrictnessgold",
+   "key": "superiorBasesgloveTags",
    "step": "announce",
    "kind": "effect",
-   "label": "Gold: large-pile announcement and $$ names",
+   "label": "Superior Bases: Glove tags",
    "help": "",
    "rules": [
-    "R069",
-    "R083"
+    "R052",
+    "R053"
    ],
    "rows": false,
    "minimal": true
@@ -674,6 +683,8 @@
    "label": "Special items",
    "help": "",
    "rules": [
+    "R135",
+    "R136",
     "R137",
     "R138",
     "R139",
@@ -687,9 +698,7 @@
     "R147",
     "R148",
     "R149",
-    "R150",
-    "R151",
-    "R152"
+    "R150"
    ],
    "rows": false,
    "minimal": true
@@ -701,12 +710,12 @@
    "label": "Legendary and S-tier materials",
    "help": "",
    "rules": [
+    "R151",
+    "R152",
     "R153",
     "R154",
     "R155",
-    "R156",
-    "R157",
-    "R158"
+    "R156"
    ],
    "rows": false,
    "minimal": true
@@ -718,7 +727,7 @@
    "label": "Aura stones",
    "help": "",
    "rules": [
-    "R159"
+    "R157"
    ],
    "rows": false,
    "minimal": true
@@ -730,6 +739,8 @@
    "label": "Uniques and sets",
    "help": "",
    "rules": [
+    "R158",
+    "R159",
     "R160",
     "R161",
     "R162",
@@ -738,9 +749,7 @@
     "R165",
     "R166",
     "R167",
-    "R168",
-    "R169",
-    "R170"
+    "R168"
    ],
    "rows": false,
    "minimal": true
@@ -752,6 +761,8 @@
    "label": "Mythicals",
    "help": "",
    "rules": [
+    "R169",
+    "R170",
     "R171",
     "R172",
     "R173",
@@ -788,9 +799,7 @@
     "R204",
     "R205",
     "R206",
-    "R207",
-    "R208",
-    "R209"
+    "R207"
    ],
    "rows": false,
    "minimal": true
@@ -802,12 +811,12 @@
    "label": "Coupons",
    "help": "",
    "rules": [
+    "R208",
+    "R209",
     "R210",
     "R211",
     "R212",
-    "R213",
-    "R214",
-    "R215"
+    "R213"
    ],
    "rows": false,
    "minimal": true
@@ -819,9 +828,9 @@
    "label": "Pandemonium and respec",
    "help": "",
    "rules": [
-    "R216",
-    "R217",
-    "R218"
+    "R214",
+    "R215",
+    "R216"
    ],
    "rows": false,
    "minimal": true
@@ -833,6 +842,8 @@
    "label": "Crafting reagents and perfect gems",
    "help": "",
    "rules": [
+    "R217",
+    "R218",
     "R219",
     "R220",
     "R221",
@@ -840,9 +851,7 @@
     "R223",
     "R224",
     "R225",
-    "R226",
-    "R227",
-    "R228"
+    "R226"
    ],
    "rows": false,
    "minimal": true
@@ -854,6 +863,8 @@
    "label": "ESR crystal names",
    "help": "",
    "rules": [
+    "R227",
+    "R228",
     "R229",
     "R230",
     "R231",
@@ -875,9 +886,7 @@
     "R247",
     "R248",
     "R249",
-    "R250",
-    "R251",
-    "R252"
+    "R250"
    ],
    "rows": false,
    "minimal": true
@@ -889,6 +898,8 @@
    "label": "Runes",
    "help": "",
    "rules": [
+    "R251",
+    "R252",
     "R253",
     "R254",
     "R255",
@@ -907,18 +918,7 @@
     "R268",
     "R269",
     "R270",
-    "R271"
-   ],
-   "rows": false,
-   "minimal": true
-  },
-  {
-   "key": "highlightsAndLabelsmaps",
-   "step": "announce",
-   "kind": "effect",
-   "label": "Maps",
-   "help": "",
-   "rules": [
+    "R271",
     "R272",
     "R273",
     "R274",
@@ -939,90 +939,24 @@
     "R289",
     "R290",
     "R291",
-    "R292"
-   ],
-   "rows": false,
-   "minimal": true
-  },
-  {
-   "key": "highlightsAndLabelsotherItems",
-   "step": "announce",
-   "kind": "effect",
-   "label": "Other items",
-   "help": "",
-   "rules": [
+    "R292",
     "R293",
     "R294",
     "R295",
     "R296",
     "R297",
     "R298",
-    "R299"
-   ],
-   "rows": false,
-   "minimal": true
-  },
-  {
-   "key": "highlightsAndLabelsclassJewelleryCharmsAndRareJewellery",
-   "step": "announce",
-   "kind": "effect",
-   "label": "Class jewellery, charms and rare jewellery",
-   "help": "",
-   "rules": [
+    "R299",
     "R300",
     "R301",
     "R302",
-    "R303"
-   ],
-   "rows": false,
-   "minimal": true
-  },
-  {
-   "key": "highlightsAndLabelscraftedAndTempered",
-   "step": "announce",
-   "kind": "effect",
-   "label": "Crafted and tempered",
-   "help": "",
-   "rules": [
+    "R303",
     "R304",
-    "R305"
-   ],
-   "rows": false,
-   "minimal": true
-  },
-  {
-   "key": "highlightsAndLabelsrunewordBases",
-   "step": "announce",
-   "kind": "effect",
-   "label": "Runeword bases",
-   "help": "",
-   "rules": [
+    "R305",
     "R306",
     "R307",
-    "R308"
-   ],
-   "rows": false,
-   "minimal": true
-  },
-  {
-   "key": "highlightsAndLabelsetherealMythicals",
-   "step": "announce",
-   "kind": "effect",
-   "label": "Ethereal mythicals",
-   "help": "",
-   "rules": [
-    "R309"
-   ],
-   "rows": false,
-   "minimal": true
-  },
-  {
-   "key": "nameShorteningorgans",
-   "step": "announce",
-   "kind": "effect",
-   "label": "Name Shortening: Organs",
-   "help": "",
-   "rules": [
+    "R308",
+    "R309",
     "R310",
     "R311",
     "R312",
@@ -1034,23 +968,23 @@
     "R318",
     "R319",
     "R320",
-    "R321"
+    "R321",
+    "R322",
+    "R323",
+    "R324",
+    "R325",
+    "R326"
    ],
    "rows": false,
    "minimal": true
   },
   {
-   "key": "nameShorteningnormalCoupons",
+   "key": "highlightsAndLabelsmaps",
    "step": "announce",
    "kind": "effect",
-   "label": "Name Shortening: Normal coupons",
+   "label": "Maps",
    "help": "",
    "rules": [
-    "R322",
-    "R323",
-    "R324",
-    "R325",
-    "R326",
     "R327",
     "R328",
     "R329",
@@ -1071,7 +1005,18 @@
     "R344",
     "R345",
     "R346",
-    "R347",
+    "R347"
+   ],
+   "rows": false,
+   "minimal": true
+  },
+  {
+   "key": "highlightsAndLabelsotherItems",
+   "step": "announce",
+   "kind": "effect",
+   "label": "Other items",
+   "help": "",
+   "rules": [
     "R348",
     "R349",
     "R350",
@@ -1080,17 +1025,72 @@
     "R353",
     "R354",
     "R355",
-    "R356",
+    "R356"
+   ],
+   "rows": false,
+   "minimal": true
+  },
+  {
+   "key": "highlightsAndLabelsclassJewelleryCharmsAndRareJewellery",
+   "step": "announce",
+   "kind": "effect",
+   "label": "Class jewellery, charms and rare jewellery",
+   "help": "",
+   "rules": [
     "R357",
     "R358",
     "R359",
-    "R360",
+    "R360"
+   ],
+   "rows": false,
+   "minimal": true
+  },
+  {
+   "key": "highlightsAndLabelscraftedAndTempered",
+   "step": "announce",
+   "kind": "effect",
+   "label": "Crafted and tempered",
+   "help": "",
+   "rules": [
     "R361",
-    "R362",
+    "R362"
+   ],
+   "rows": false,
+   "minimal": true
+  },
+  {
+   "key": "highlightsAndLabelsrunewordBases",
+   "step": "announce",
+   "kind": "effect",
+   "label": "Runeword bases",
+   "help": "",
+   "rules": [
     "R363",
     "R364",
-    "R365",
-    "R366",
+    "R365"
+   ],
+   "rows": false,
+   "minimal": true
+  },
+  {
+   "key": "highlightsAndLabelsetherealMythicals",
+   "step": "announce",
+   "kind": "effect",
+   "label": "Ethereal mythicals",
+   "help": "",
+   "rules": [
+    "R366"
+   ],
+   "rows": false,
+   "minimal": true
+  },
+  {
+   "key": "nameShorteningorgans",
+   "step": "announce",
+   "kind": "effect",
+   "label": "Name Shortening: Organs",
+   "help": "",
+   "rules": [
     "R367",
     "R368",
     "R369",
@@ -1102,7 +1102,18 @@
     "R375",
     "R376",
     "R377",
-    "R378",
+    "R378"
+   ],
+   "rows": false,
+   "minimal": true
+  },
+  {
+   "key": "nameShorteningnormalCoupons",
+   "step": "announce",
+   "kind": "effect",
+   "label": "Name Shortening: Normal coupons",
+   "help": "",
+   "rules": [
     "R379",
     "R380",
     "R381",
@@ -1169,18 +1180,7 @@
     "R442",
     "R443",
     "R444",
-    "R445"
-   ],
-   "rows": false,
-   "minimal": true
-  },
-  {
-   "key": "nameShorteningexceptionalCoupons",
-   "step": "announce",
-   "kind": "effect",
-   "label": "Name Shortening: Exceptional coupons",
-   "help": "",
-   "rules": [
+    "R445",
     "R446",
     "R447",
     "R448",
@@ -1237,7 +1237,18 @@
     "R499",
     "R500",
     "R501",
-    "R502",
+    "R502"
+   ],
+   "rows": false,
+   "minimal": true
+  },
+  {
+   "key": "nameShorteningexceptionalCoupons",
+   "step": "announce",
+   "kind": "effect",
+   "label": "Name Shortening: Exceptional coupons",
+   "help": "",
+   "rules": [
     "R503",
     "R504",
     "R505",
@@ -1319,18 +1330,7 @@
     "R581",
     "R582",
     "R583",
-    "R584"
-   ],
-   "rows": false,
-   "minimal": true
-  },
-  {
-   "key": "nameShorteningeliteCoupons",
-   "step": "announce",
-   "kind": "effect",
-   "label": "Name Shortening: Elite coupons",
-   "help": "",
-   "rules": [
+    "R584",
     "R585",
     "R586",
     "R587",
@@ -1387,7 +1387,18 @@
     "R638",
     "R639",
     "R640",
-    "R641",
+    "R641"
+   ],
+   "rows": false,
+   "minimal": true
+  },
+  {
+   "key": "nameShorteningeliteCoupons",
+   "step": "announce",
+   "kind": "effect",
+   "label": "Name Shortening: Elite coupons",
+   "help": "",
+   "rules": [
     "R642",
     "R643",
     "R644",
@@ -1452,18 +1463,7 @@
     "R703",
     "R704",
     "R705",
-    "R706"
-   ],
-   "rows": false,
-   "minimal": true
-  },
-  {
-   "key": "nameShorteningdecals",
-   "step": "announce",
-   "kind": "effect",
-   "label": "Name Shortening: Decals",
-   "help": "",
-   "rules": [
+    "R706",
     "R707",
     "R708",
     "R709",
@@ -1485,7 +1485,87 @@
     "R725",
     "R726",
     "R727",
-    "R728"
+    "R728",
+    "R729",
+    "R730",
+    "R731",
+    "R732",
+    "R733",
+    "R734",
+    "R735",
+    "R736",
+    "R737",
+    "R738",
+    "R739",
+    "R740",
+    "R741",
+    "R742",
+    "R743",
+    "R744",
+    "R745",
+    "R746",
+    "R747",
+    "R748",
+    "R749",
+    "R750",
+    "R751",
+    "R752",
+    "R753",
+    "R754",
+    "R755",
+    "R756",
+    "R757",
+    "R758",
+    "R759",
+    "R760",
+    "R761",
+    "R762",
+    "R763"
+   ],
+   "rows": false,
+   "minimal": true
+  },
+  {
+   "key": "nameShorteningdecals",
+   "step": "announce",
+   "kind": "effect",
+   "label": "Name Shortening: Decals",
+   "help": "",
+   "rules": [
+    "R764",
+    "R765",
+    "R766",
+    "R767",
+    "R768",
+    "R769",
+    "R770",
+    "R771",
+    "R772",
+    "R773",
+    "R774",
+    "R775",
+    "R776",
+    "R777",
+    "R778",
+    "R779",
+    "R780",
+    "R781",
+    "R782",
+    "R783",
+    "R784",
+    "R785"
+   ],
+   "rows": false,
+   "minimal": true
+  },
+  {
+   "key": "nameShorteninggold",
+   "step": "announce",
+   "kind": "effect",
+   "label": "Name Shortening: Gold",
+   "help": "",
+   "rules": [
+    "R786"
    ],
    "rows": false,
    "minimal": true

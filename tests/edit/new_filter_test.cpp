@@ -114,7 +114,7 @@ int main(int argc, char** argv) {
     document::Document small;
     CHECK(Read(text, small));
     CHECK(small.ActiveCount() < made.ActiveCount());
-    CHECK(RuleOf(small, "R001") != nullptr && RuleOf(small, "R070") != nullptr && RuleOf(small, "R105") == nullptr && RuleOf(small, "R119") == nullptr);
+    CHECK(RuleOf(small, "R002") != nullptr && RuleOf(small, "R071") != nullptr && RuleOf(small, "R104") == nullptr && RuleOf(small, "R118") == nullptr);
 
     // Three levels, renamed; a gold step changed; a potion step added; uniques' border; no icons.
     Recipe mine = DefaultRecipe(starter, false);
@@ -124,7 +124,7 @@ int main(int argc, char** argv) {
     PartChoice* gold = mine.Part("gold");
     CHECK(gold != nullptr);
     for (Row& r : gold->rows)
-        if (r.id == "R075") {
+        if (r.id == "R076") {
             CHECK(r.from == 2 && r.to == 0 && r.clvl == 40 && r.amount == 249);
             r.from = 3;
             r.clvl = 50;
@@ -139,7 +139,7 @@ int main(int argc, char** argv) {
     added.clvl = 5;
     minor->rows.push_back(added);
     CHECK(added.id == "W001");
-    mine.Part("ethereal")->rows[0].on = false;  // R003 off
+    mine.Part("ethereal")->rows[0].on = false;  // R004 off
     mine.Look("UniqueLabel").border = Rgb3{10, 20, 30};
     mine.Look("SetLabel").beam = Rgb3{1, 2, 3};
     CHECK(MakeFilter(starter, mine, false, text, error));
@@ -148,10 +148,10 @@ int main(int argc, char** argv) {
     CHECK(three.GetSettings().filterLevels.size() == 3 && three.GetSettings().defaultLevel == 3);
     CHECK(three.GetSettings().filterLevels[0].name.IsString() && three.GetSettings().filterLevels[1].name.IsObject());
     CHECK(RuleOf(three, "R092") == nullptr);                                   // level 4 only: gone
-    CHECK(RuleOf(three, "R005") != nullptr && Levels(RuleOf(three, "R005")).empty());  // levels 1-4: now every level
-    CHECK(Levels(RuleOf(three, "R004")) == (std::vector<std::int64_t>{1, 2}));
-    CHECK(RuleOf(three, "R003") == nullptr);
-    const Value* r075 = RuleOf(three, "R075");
+    CHECK(RuleOf(three, "R006") != nullptr && Levels(RuleOf(three, "R006")).empty());  // levels 1-4: now every level
+    CHECK(Levels(RuleOf(three, "R005")) == (std::vector<std::int64_t>{1, 2}));
+    CHECK(RuleOf(three, "R004") == nullptr);
+    const Value* r075 = RuleOf(three, "R076");
     CHECK(r075 != nullptr && Levels(r075) == (std::vector<std::int64_t>{3}) && r075->Find("excludeAreas") != nullptr);  // hides always leave towns alone
     {
         std::int64_t clvl = 0, amount = 0;

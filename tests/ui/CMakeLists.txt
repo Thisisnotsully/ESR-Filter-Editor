@@ -7,7 +7,7 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(ESR_MOD_DATA "/home/claude/ref/moddata" CACHE PATH "Folder with excel/ and strings/ of the mod")
-set(ESR_FILTER "/home/claude/qol-filter/Sullys-QoL-Filter.json" CACHE FILEPATH "A filter to describe")
+set(ESR_FILTER "${CMAKE_CURRENT_SOURCE_DIR}/../data/Sullys-QoL-Filter-0.9.6.json" CACHE FILEPATH "A filter to describe (the tests name its 0.9.6 rule ids)")
 
 set(SRC "${CMAKE_CURRENT_SOURCE_DIR}/../../src")
 foreach(part document gamedata edit overlay ui)
