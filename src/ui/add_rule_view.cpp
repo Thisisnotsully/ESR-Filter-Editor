@@ -1109,19 +1109,19 @@ void AddRuleView::Layout(const LayoutContext& c) {
         case Step::Items: {
             int top = body.top;
             if (!typeChips_.empty() && typeChips_[0].visible) {  // a row (or two) of item type filters
-                const int chipH = m.LineHeight(Font::Small) + m.S(10);
-                int x = body.left;
+                const int filterH = m.LineHeight(Font::Small) + m.S(10);
+                int fx = body.left;
                 for (overlay::Chip& chip : typeChips_) {
                     if (!chip.visible) continue;
                     const int w = m.TextWidth(UiText(chip.label), Font::Small) + m.S(20);
-                    if (x > body.left && x + w > body.right) {
-                        x = body.left;
-                        top += chipH + m.S(6);
+                    if (fx > body.left && fx + w > body.right) {
+                        fx = body.left;
+                        top += filterH + m.S(6);
                     }
-                    chip.box = Box{x, top, x + w, top + chipH};
-                    x += w + m.S(6);
+                    chip.box = Box{fx, top, fx + w, top + filterH};
+                    fx += w + m.S(6);
                 }
-                top += chipH + gap;
+                top += filterH + gap;
             }
             itemSearch_.box = Box{body.left, top, body.right, top + std::max(m.S(30), m.LineHeight(Font::Body) + m.S(10))};
             const int listTop = itemSearch_.box.bottom + gap;
