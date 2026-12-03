@@ -1,4 +1,4 @@
-> **Test build:** download [test-builds/ESR-Filter-Editor-test-0.17.0.zip](test-builds/ESR-Filter-Editor-test-0.17.0.zip)
+> **Test build:** download [test-builds/ESR-Filter-Editor-test-0.19.0.zip](test-builds/ESR-Filter-Editor-test-0.19.0.zip)
 > (open it and press "Download raw file") and follow `README.txt` inside: install, what to try, what to send back, undo.
 
 # ESR Filter Editor (milestone 1)
