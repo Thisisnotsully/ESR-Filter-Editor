@@ -1079,6 +1079,52 @@ static void ViewTests(const std::shared_ptr<const gamedata::GameData>& game, con
         auto fromHover = h.platform.pushed.empty() ? nullptr : std::dynamic_pointer_cast<AddRuleView>(h.platform.pushed.back());
         CHECK(fromHover != nullptr && fromHover->Draft().bases == std::vector<std::string>{"xhl"} && fromHover->Draft().stats.size() == 1);
         CHECK(fromHover != nullptr && fromHover->CurrentStep() == AddRuleView::Step::Action && !fromHover->Finish().enabled);
+        // An ethereal item: the rule can be for ethereal ones only; steps show the choice on the Tier step.
+        {
+            ItemRules eth;
+            eth.name = "Sacred Armor";
+            eth.ethereal = true;
+            h.platform.pushed.clear();
+            h.view->StartRule(h.form, [](const gamedata::GameData& g) { return FromItem("uar", 2, -1, {}, g); }, eth);
+            auto q = h.platform.pushed.empty() ? nullptr : std::dynamic_pointer_cast<QuickRuleView>(h.platform.pushed.back());
+            CHECK(q != nullptr);
+            if (q != nullptr) {
+                esrfe::overlay::Form ef{h.platform, q};
+                ef.Layout(h.client, h.content);
+                CHECK(q->EtherealOnly().visible && !q->EtherealOnly().on);
+                CHECK(q->Draft().ethereal == RuleDraft::Ethereal::Either);
+                q->EtherealOnly().on = true;
+                const RuleDraft d = q->Draft();
+                CHECK(d.ethereal == RuleDraft::Ethereal::Only);
+                const auto rules = ToRules(d, *h.source->game, "x");
+                CHECK(!rules.empty() && rules[0].rule.Find("isEthereal") != nullptr && rules[0].rule.Find("isEthereal")->boolean);
+                RuleDraft back;
+                CHECK(FromRule(rules[0].rule, *h.source->game, back) && back.ethereal == RuleDraft::Ethereal::Only);
+                // In the steps: the Tier step has the three choices.
+                std::shared_ptr<Loaded> keep(std::shared_ptr<Loaded>{}, const_cast<Loaded*>(h.view->Data()));
+                auto st = std::make_shared<AddRuleView>(keep, d, std::string{});
+                esrfe::overlay::Form sf2{h.platform, st};
+                st->GoTo(AddRuleView::Step::Tier);
+                sf2.Layout(h.client, h.content);
+                CHECK(st->EtherealChip(1).visible && st->EtherealChip(1).selected);
+                st->EtherealChip(2).onClick(sf2);
+                CHECK(st->Draft().ethereal == RuleDraft::Ethereal::Not);
+            }
+            // Not ethereal: no choice offered there.
+            ItemRules plain;
+            plain.name = "Ring";
+            h.platform.pushed.clear();
+            h.view->StartRule(h.form, [](const gamedata::GameData& g) { return FromItem("rin", 6, -1, {}, g); }, plain);
+            auto q2 = h.platform.pushed.empty() ? nullptr : std::dynamic_pointer_cast<QuickRuleView>(h.platform.pushed.back());
+            CHECK(q2 != nullptr && !q2->EtherealOnly().visible);
+        }
+        // Rings cannot be ethereal: a draft for rings drops the choice.
+        {
+            RuleDraft r = FromItem("rin", 6, -1, {}, *h.source->game);
+            r.ethereal = RuleDraft::Ethereal::Only;
+            Tidy(r, *h.source->game);
+            CHECK(r.ethereal == RuleDraft::Ethereal::Either && !Offer(r, *h.source->game).ethereal);
+        }
         // The edit-item key on a hidden item: its own screen. Show it (or turn off the rule hiding it), for which
         // items, on which levels; the rules that match it are one button away.
         ItemRules item;

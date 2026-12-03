@@ -83,6 +83,7 @@ public:
     auto WhiteBox() -> overlay::Checkbox& { return white_; }
     auto SuperiorBox() -> overlay::Checkbox& { return superior_; }
     auto MythicalChip(std::size_t i) -> overlay::Chip& { return myth_[i]; }
+    auto EtherealChip(std::size_t i) -> overlay::Chip& { return ethereal_[i]; }
     [[nodiscard]] auto StatRows() const -> const std::vector<int>& { return statRows_; }
     [[nodiscard]] auto Offered() const -> const DraftOffer& { return offer_; }
     void ToggleStat(int row, Ui& ui);
@@ -153,7 +154,8 @@ private:
     overlay::Button all_, none_;
     overlay::Label chosen_;
     std::deque<overlay::Checkbox> tiers_;
-    overlay::Label qualityLabel_, mythLabel_;
+    overlay::Label qualityLabel_, mythLabel_, etherealLabel_;
+    std::deque<overlay::Chip> ethereal_;  // either, only ethereal, not ethereal
     overlay::Checkbox white_, superior_;
     std::deque<overlay::Chip> myth_;
     overlay::TextBox statSearch_;

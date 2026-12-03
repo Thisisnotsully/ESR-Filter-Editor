@@ -29,7 +29,7 @@ constexpr const char* kStepHints[] = {
     "never hidden on any level.",
     "Choose the item type first: the next steps only offer what fits it.",
     "Choose a list on the left, then tick items on the right. Or search by name.",
-    "Leave every box as it is for all of them.",
+    "Leave every box as it is for all of them. Ethereal: weapons and armor only.",
     "Tick the stats the item must have, and how much. Rules with stats only work on identified items.",
     "Leave every box ticked for every strictness level.",
     "Everything is optional: leave the game's look by choosing nothing. The pictures show the label on the ground and the "
@@ -260,6 +260,18 @@ AddRuleView::AddRuleView(std::shared_ptr<Loaded> loaded, RuleDraft draft, std::s
         chip.label = kMythLabels[i];
         chip.onClick = [this, i](Ui& ui) {
             draft_.mythical = static_cast<RuleDraft::Mythicals>(i);
+            Changed();
+            ui.Repaint();
+        };
+    }
+
+    etherealLabel_.text = "Ethereal";
+    etherealLabel_.font = Font::Small;
+    for (std::size_t i = 0; i < 3; ++i) {
+        overlay::Chip& chip = ethereal_.emplace_back();
+        chip.label = i == 0 ? "Ethereal or not" : i == 1 ? "Only ethereal" : "Not ethereal";
+        chip.onClick = [this, i](Ui& ui) {
+            draft_.ethereal = static_cast<RuleDraft::Ethereal>(i);
             Changed();
             ui.Repaint();
         };
@@ -508,7 +520,7 @@ auto AddRuleView::StepUsed(Step step) const -> bool {
     const bool byBase = draft_.kind == ItemKind::Base || draft_.kind == ItemKind::Magic || draft_.kind == ItemKind::Rare;
     switch (step) {
         case Step::Items: return draft_.kind != ItemKind::None;
-        case Step::Tier: return byBase && (offer_.tiers || offer_.qualities);
+        case Step::Tier: return (byBase && (offer_.tiers || offer_.qualities)) || offer_.ethereal;
         case Step::Bonuses: return draft_.kind == ItemKind::Base || draft_.kind == ItemKind::Magic || draft_.kind == ItemKind::Rare;
         case Step::Levels: return draft_.action != DraftAction::AlwaysShow && !levelIds_.empty();
         case Step::Look: return draft_.action == DraftAction::Show || draft_.action == DraftAction::AlwaysShow || draft_.action == DraftAction::Style;
@@ -917,6 +929,7 @@ void AddRuleView::SyncControls() {
     white_.on = draft_.baseQualities.empty() || draft_.baseQualities.count(2) != 0;
     superior_.on = draft_.baseQualities.empty() || draft_.baseQualities.count(3) != 0;
     for (std::size_t i = 0; i < 3; ++i) myth_[i].selected = draft_.mythical == static_cast<RuleDraft::Mythicals>(i);
+    for (std::size_t i = 0; i < 3; ++i) ethereal_[i].selected = draft_.ethereal == static_cast<RuleDraft::Ethereal>(i);
 
     // The selected bonus's "at least".
     const int row = statList_.Selected();
@@ -980,6 +993,8 @@ void AddRuleView::ShowStep() {
     superior_.visible = qualityLabel_.visible;
     mythLabel_.visible = tier && offer_.mythicals;
     for (overlay::Chip& c : myth_) c.visible = mythLabel_.visible;
+    etherealLabel_.visible = tier && offer_.ethereal;
+    for (overlay::Chip& c : ethereal_) c.visible = etherealLabel_.visible;
     const bool stats = step_ == Step::Bonuses && offer_.statsPossible;
     for (Widget* w : std::initializer_list<Widget*>{&statSearch_, &statList_, &atLeastLabel_, &atLeast_}) w->visible = stats;
     for (overlay::Checkbox& b : levels_) b.visible = step_ == Step::Levels;
@@ -1149,15 +1164,29 @@ void AddRuleView::Layout(const LayoutContext& c) {
                 superior_.box = Box{body.left, cy, body.left + m.S(320), cy + rowH};
                 cy += rowH + m.S(14);
             }
+            bool anyTier = false;
             for (overlay::Checkbox& box : tiers_) {
+                if (!box.visible) continue;
                 box.box = Box{body.left, cy, body.left + m.S(320), cy + rowH};
                 cy += rowH;
+                anyTier = true;
             }
-            cy += m.S(14);
-            mythLabel_.box = Box{body.left, cy, body.right, cy + small};
-            cy += small;
+            if (anyTier) cy += m.S(14);
             int cx = body.left;
-            for (overlay::Chip& chip : myth_) {
+            if (mythLabel_.visible) {
+                mythLabel_.box = Box{body.left, cy, body.right, cy + small};
+                cy += small;
+                for (overlay::Chip& chip : myth_) {
+                    const int w = m.TextWidth(UiText(chip.label), Font::Small) + m.S(24);
+                    chip.box = Box{cx, cy, cx + w, cy + chipH};
+                    cx += w + m.S(6);
+                }
+                cy += chipH + m.S(14);
+            }
+            etherealLabel_.box = Box{body.left, cy, body.right, cy + small};
+            cy += small;
+            cx = body.left;
+            for (overlay::Chip& chip : ethereal_) {
                 const int w = m.TextWidth(UiText(chip.label), Font::Small) + m.S(24);
                 chip.box = Box{cx, cy, cx + w, cy + chipH};
                 cx += w + m.S(6);
@@ -1254,6 +1283,8 @@ void AddRuleView::FocusList(std::vector<Widget*>& out) {
     for (overlay::Checkbox& b : tiers_) out.push_back(&b);
     out.push_back(&mythLabel_);
     for (overlay::Chip& c : myth_) out.push_back(&c);
+    out.push_back(&etherealLabel_);
+    for (overlay::Chip& c : ethereal_) out.push_back(&c);
     for (Widget* w : std::initializer_list<Widget*>{&statSearch_, &statList_, &atLeastLabel_, &atLeast_}) out.push_back(w);
     for (overlay::Checkbox& b : levels_) out.push_back(&b);
     out.push_back(&borderLabel_);

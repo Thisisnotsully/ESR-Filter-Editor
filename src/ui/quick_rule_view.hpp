@@ -44,6 +44,7 @@ public:
     auto WantChip(std::size_t i) -> overlay::Chip& { return wantChips_[i]; }
     auto WhereChip(std::size_t i) -> overlay::Chip& { return whereChips_[i]; }
     auto ScopeList() -> overlay::ListView& { return scopeList_; }
+    auto EtherealOnly() -> overlay::Checkbox& { return etherealOnly_; }
 
 private:
     void Changed();
@@ -72,6 +73,7 @@ private:
     overlay::Button turnOff_;
     overlay::Label scopeLabel_;
     overlay::ListView scopeList_;
+    overlay::Checkbox etherealOnly_;  // an ethereal item: the rule for ethereal ones only
     overlay::Label whereLabel_;
     std::vector<overlay::Chip> whereChips_;
     overlay::Label note_;

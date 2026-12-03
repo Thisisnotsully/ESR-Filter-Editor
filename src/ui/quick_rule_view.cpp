@@ -42,6 +42,12 @@ QuickRuleView::QuickRuleView(std::shared_ptr<Loaded> loaded, ItemRules item, Bro
     if (makeDraft_ && loaded_->game != nullptr) itemDraft_ = makeDraft_(*loaded_->game);
     if (loaded_->game != nullptr) scopes_ = ScopesFor(itemDraft_, *loaded_->game, loaded_->context);
 
+    etherealOnly_.label = "Only ethereal ones";
+    etherealOnly_.onChange = [this](bool, Ui& ui) {
+        Changed();
+        ui.Repaint();
+    };
+
     // What the filter does with it now.
     heading_.translate = false;
     heading_.font = Font::Title;
@@ -214,6 +220,7 @@ auto QuickRuleView::Draft() const -> RuleDraft {
     d.action = want_ == Want::Hide ? DraftAction::Hide : want_ == Want::AlwaysShow ? DraftAction::AlwaysShow : DraftAction::Show;
     d.levels = want_ == Want::AlwaysShow ? std::vector<std::int64_t>{} : LevelsFor(where_);
     if (d.action == DraftAction::Show && d.levels.empty()) d.action = DraftAction::AlwaysShow;  // shown on every level: the same
+    if (etherealOnly_.visible && etherealOnly_.on) d.ethereal = RuleDraft::Ethereal::Only;
     if (loaded_->game != nullptr) Tidy(d, *loaded_->game);
     return d;
 }
@@ -242,6 +249,11 @@ void QuickRuleView::Changed() {
     const bool levels = want_ != Want::AlwaysShow && loaded_->doc.GetSettings().filterLevels.size() > 1;
     whereLabel_.visible = levels;
     for (overlay::Chip& c : whereChips_) c.visible = levels;
+    // An ethereal item: the rule can be for ethereal ones only, where the items chosen can be ethereal.
+    {
+        const RuleDraft d = scope_ < static_cast<int>(scopes_.size()) ? scopes_[static_cast<std::size_t>(scope_)].draft : itemDraft_;
+        etherealOnly_.visible = item_.ethereal && loaded_->game != nullptr && Offer(d, *loaded_->game).ethereal;
+    }
     switch (want_) {
         case Want::Hide: go_.label = "Hide them"; break;
         case Want::Style: go_.label = "Choose the style…"; break;
@@ -342,6 +354,10 @@ void QuickRuleView::Layout(const LayoutContext& c) {
     note_.box = Box{area.left, back_.box.top - gap - small * 2, area.right, back_.box.top - gap};
     note_.color = theme.gold;
     int bottom = note_.box.top - gap;
+    if (etherealOnly_.visible) {
+        etherealOnly_.box = Box{area.left, bottom - chipH, area.left + m.S(360), bottom};
+        bottom = etherealOnly_.box.top - gap;
+    }
     if (whereLabel_.visible) {
         const int top = bottom - small - chipH;
         whereLabel_.box = Box{area.left, top, area.right, top + small};
@@ -367,6 +383,7 @@ void QuickRuleView::FocusList(std::vector<Widget*>& out) {
     out.push_back(&scopeList_);
     out.push_back(&whereLabel_);
     for (overlay::Chip& c : whereChips_) out.push_back(&c);
+    out.push_back(&etherealOnly_);
     for (Widget* w : std::initializer_list<Widget*>{&note_, &status_, &back_, &more_, &go_}) out.push_back(w);
 }
 

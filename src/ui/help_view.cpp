@@ -46,6 +46,7 @@ auto HelpTopics() -> const std::vector<HelpTopic>& {
              "+ Add a rule goes through the steps: what happens, item type, items, tier, stats, strictness, style, check.",
              "Hide hides the items on the strictness levels you pick, outside towns. Show keeps them shown there. Always Show keeps them shown on every level.",
              "Your rules come first in the filter: what they hide is hidden, what they show is never hidden.",
+             "For weapons and armor, the Tier step also chooses ethereal or not: either, only ethereal, or not ethereal. On an ethereal item, the edit-item key offers Only ethereal ones.",
              "Style: border, background and name colours, a light beam, a drop sound, a chat line and a minimap icon. The pictures show how it will look.",
              "Rules with stats only work on identified items.",
          }},

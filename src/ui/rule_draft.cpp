@@ -174,8 +174,44 @@ auto ChosenBases(const RuleDraft& draft, const gamedata::GameData& game) -> std:
     return out;
 }
 
+namespace {
+
+// Whether the items can be ethereal: weapons and armor (a unique's or set item's base, or an item type).
+auto CanBeEthereal(const RuleDraft& draft, const gamedata::GameData& game) -> bool {
+    const auto gear = [&game](const std::string& type) { return game.types.IsA(type, "weap") || game.types.IsA(type, "armo"); };
+    const auto gearBase = [&](const std::string& code) {
+        const gamedata::Base* b = game.bases.Find(code);
+        return b != nullptr && (gear(b->type) || (!b->type2.empty() && gear(b->type2)));
+    };
+    switch (draft.kind) {
+        case ItemKind::Base:
+        case ItemKind::Magic:
+        case ItemKind::Rare:
+            if (draft.every) return true;
+            for (const std::string& t : draft.types)
+                if (gear(t)) return true;
+            for (const std::string& c : draft.bases)
+                if (gearBase(c)) return true;
+            return false;
+        case ItemKind::Unique:
+            if (draft.every) return true;
+            for (int row : draft.uniques)
+                if (const gamedata::Unique* u = game.uniques.At(row); u != nullptr && gearBase(u->code)) return true;
+            return false;
+        case ItemKind::Set:
+            if (draft.every) return true;
+            for (int row : draft.setItems)
+                if (const gamedata::SetItem* s = game.sets.Item(row); s != nullptr && gearBase(s->code)) return true;
+            return false;
+        default: return false;
+    }
+}
+
+}  // namespace
+
 auto Offer(const RuleDraft& draft, const gamedata::GameData& game) -> DraftOffer {
     DraftOffer offer;
+    offer.ethereal = CanBeEthereal(draft, game);
     const bool byBase = draft.kind == ItemKind::Base || draft.kind == ItemKind::Magic || draft.kind == ItemKind::Rare;
     if (byBase) {
         for (const std::string& code : draft.bases) {
@@ -256,6 +292,7 @@ void Tidy(RuleDraft& draft, const gamedata::GameData& game) {
         for (auto it = draft.tiers.begin(); it != draft.tiers.end();)
             it = offer.tierChoices.count(*it) ? std::next(it) : draft.tiers.erase(it);
     if (!offer.mythicals) draft.mythical = RuleDraft::Mythicals::Include;
+    if (!offer.ethereal) draft.ethereal = RuleDraft::Ethereal::Either;
     const DraftOffer after = Offer(draft, game);
     std::vector<StatPick> kept;
     for (const StatPick& p : draft.stats) {
@@ -312,6 +349,7 @@ void PutCommon(Value& rule, const RuleDraft& draft, const gamedata::GameData& ga
         rule.Set("itemStats", std::move(checks));
         rule.Set("isIdentified", Value::Bool(true));  // the stats of an unidentified item are not known
     }
+    if (draft.ethereal != RuleDraft::Ethereal::Either) rule.Set("isEthereal", Value::Bool(draft.ethereal == RuleDraft::Ethereal::Only));
     if (!draft.levels.empty() && draft.action != DraftAction::AlwaysShow) {
         Value levels = Value::Array();
         for (std::int64_t id : draft.levels) levels.array.push_back(Value::Integer(id));
@@ -525,6 +563,8 @@ auto ReadRule(const Value& rule, const gamedata::GameData& game, RuleDraft& out,
         look.chatText = text;
     }
     const bool hasLevels = rule.Find("activeInLevels") != nullptr;
+    if (const Value* e = rule.Find("isEthereal"); e != nullptr && e->IsBool())
+        out.ethereal = e->boolean ? RuleDraft::Ethereal::Only : RuleDraft::Ethereal::Not;
     if (truthy("hide")) out.action = DraftAction::Hide;
     else if (truthy("show") || look.Any()) out.action = hasLevels ? DraftAction::Show : DraftAction::AlwaysShow;
     else if (looseAction) out.action = DraftAction::Style;

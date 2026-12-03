@@ -92,6 +92,7 @@ struct RuleDraft {
     std::vector<int> uniques;            // Unique: uniqueitems rows
     std::vector<std::string> coupons;    // Unique: Ancient Coupon codes
     std::vector<int> setItems;           // Set: setitems rows
+    enum class Ethereal { Either, Only, Not } ethereal = Ethereal::Either;  // weapons and armor ("isEthereal")
     std::vector<StatPick> stats;         // superior-only bases, or magic items
     std::vector<std::int64_t> levels;    // empty: every level (always show: always)
     Look look;
@@ -141,6 +142,7 @@ struct DraftOffer {
     bool tiers = false;      // something to choose (two tiers, or a Mythical among them)
     bool mythicals = false;
     bool qualities = false;  // white and superior: which of the two
+    bool ethereal = false;   // weapons or armor among the items: ethereal or not can be chosen
     bool statsPossible = false;
     std::string statsWhy;    // English, when not
     std::vector<StatOption> stats;

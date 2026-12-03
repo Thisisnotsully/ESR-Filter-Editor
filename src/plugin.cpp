@@ -366,6 +366,7 @@ auto RulesOf(const Bridge::HoveredItem& item) -> esrfe::ui::ItemRules {
     out.name = Text(item.name);
     out.location = item.location;  // 0 (on the ground) from a version 1 bridge
     out.hidden = item.hidden != 0;
+    out.ethereal = item.ethereal != 0;
     out.hiddenUnmatched = item.hiddenBy == -1;
     out.outsideTown = item.judgedOutsideTown != 0;  // 0 from a version 1 or 2 bridge
     const auto idOf = [](const std::string& title) {
@@ -989,7 +990,7 @@ constexpr D2RL::PluginInfo PluginInfoData{
     .abiVersion  = D2RL_PLUGIN_ABI_VERSION,
     .id          = "sully.loot-filter-editor",
     .name        = "Loot Filter Editor",
-    .version     = "0.18.0",
+    .version     = "0.19.0",
     .author      = "Sully",
     .description = "In-game loot filter editor (milestone 2: the window and its readers).",
     .flags       = D2RL::PluginFlags::Client,
