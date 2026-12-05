@@ -95,6 +95,10 @@ public:
     auto Beam() -> overlay::Checkbox& { return beam_; }
     auto BeamSwatch(std::size_t i) -> overlay::Swatch& { return beamSw_[i]; }
     auto Sound() -> overlay::Dropdown& { return sound_; }
+    auto StylePick() -> overlay::Dropdown& { return stylePick_; }
+    auto StyleName() -> overlay::TextBox& { return styleName_; }
+    auto SaveStyle() -> overlay::Button& { return saveStyle_; }
+    [[nodiscard]] auto StyleNote() const -> const std::string& { return styleNote_.text; }
     auto PlayButton() -> overlay::Button& { return play_; }
     auto Chat() -> overlay::Checkbox& { return chat_; }
     auto ChatText() -> overlay::TextBox& { return chatText_; }
@@ -167,6 +171,19 @@ private:
     overlay::Chip borderNone_, backNone_, nameGame_;
     std::deque<overlay::Swatch> borderSw_, backSw_, nameSw_, beamSw_, chatSw_;
     overlay::Checkbox beam_, chat_;
+    // Styles: start from one of the filter's or the player's saved ones, or save this one under a name.
+    overlay::Label styleLabel_;
+    overlay::Dropdown stylePick_;
+    overlay::TextBox styleName_;
+    overlay::Button saveStyle_;
+    overlay::Label styleNote_;
+    struct Preset {
+        std::string label;
+        document::Value look;
+    };
+    std::vector<Preset> presets_;
+    void RebuildPresets();
+    void SyncLookInputs();  // the sound list and chat text from draft_.look (the rest follows Changed)
     overlay::Dropdown sound_;
     overlay::Button play_;
     overlay::TextBox chatText_;

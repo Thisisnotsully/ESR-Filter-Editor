@@ -158,6 +158,13 @@ void Tidy(RuleDraft& draft, const gamedata::GameData& game);
 auto ToRules(const RuleDraft& draft, const gamedata::GameData& game, const std::string& summary) -> std::vector<edit::OwnRule>;
 auto FromRule(const document::Value& rule, const gamedata::GameData& game, RuleDraft& out) -> bool;
 
+// The look in a rule's or a style's keys (labelBorder, labelBackground, namePrefix, droplight, sound, icon,
+// chatMessage), and back.
+auto LookFrom(const document::Value& keys) -> Look;
+auto LookValue(const Look& look) -> document::Value;
+// Whether a rule changes how items look (its own look keys, or a shared style).
+auto HasStyle(const document::Value& rule) -> bool;
+
 // Any rule of the filter, for the steps: false when the steps cannot tell which items it is for. The copy it makes
 // (EditedRule) keeps every part of the rule the player did not change, word for word.
 auto EditFromRule(const document::Value& rule, const gamedata::GameData& game, RuleDraft& out) -> bool;

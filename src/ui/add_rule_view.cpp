@@ -397,6 +397,38 @@ AddRuleView::AddRuleView(std::shared_ptr<Loaded> loaded, RuleDraft draft, std::s
     }
     beam_.label = "Light beam where it drops";
     beam_.onChange = [this](bool on, Ui& ui) { draft_.look.beam = on; Changed(); ui.Repaint(); };
+    styleLabel_.text = "Start from a style";
+    styleLabel_.font = Font::Small;
+    stylePick_.translate = false;
+    stylePick_.maxRows = 12;
+    stylePick_.onChange = [this](int index, Ui& ui) {
+        if (index > 0 && index <= static_cast<int>(presets_.size())) {
+            draft_.look = LookFrom(presets_[static_cast<std::size_t>(index - 1)].look);
+            SyncLookInputs();
+            styleNote_.text = UiFormat("Started from {0}: change anything you like.", {presets_[static_cast<std::size_t>(index - 1)].label});
+            Changed();
+        }
+        ui.Repaint();
+    };
+    styleName_.placeholder = "A name for this style";
+    saveStyle_.label = "Save as my style";
+    saveStyle_.onClick = [this](Ui& ui) {
+        std::string error;
+        const std::string name = styleName_.Value();
+        if (loaded_->source == nullptr || !edit::SaveMyStyle(loaded_->source->Folders().user, name, LookValue(draft_.look), error)) {
+            styleNote_.text = UiFormat("Not saved: {0}", {error.empty() ? std::string("no filters folder") : error});
+        } else {
+            styleNote_.text = UiFormat("Saved as your style \"{0}\": choose it under Start from a style in any rule.", {name});
+            RebuildPresets();
+        }
+        ui.Repaint();
+    };
+    RebuildPresets();
+    if (const document::Value* uses = draft_.original.IsObject() ? draft_.original.Find("useStyle") : nullptr; uses != nullptr && uses->IsString()) {
+        for (std::size_t i = 0; i < presets_.size(); ++i)
+            if (presets_[i].label == uses->Str()) stylePick_.selected = static_cast<int>(i) + 1;
+        styleNote_.text = UiFormat("This rule uses the filter's style {0}; what you choose here is added on top of it.", {uses->Str()});
+    }
     if (loaded_->session != nullptr) soundFiles_ = loaded_->session->SoundFiles();
     sound_.translate = false;
     sound_.options = {UiText("No sound")};
@@ -711,6 +743,25 @@ void AddRuleView::RebuildCategories() {
     RebuildEntries();
 }
 
+void AddRuleView::RebuildPresets() {
+    presets_.clear();
+    for (const document::Style& style : loaded_->doc.Styles())
+        if (style.value.IsObject() && LookFrom(style.value).Any()) presets_.push_back({style.name, style.value});
+    if (loaded_->source != nullptr)
+        for (const edit::MyStyle& mine : edit::LoadMyStyles(loaded_->source->Folders().user))
+            presets_.push_back({UiFormat("Mine: {0}", {mine.name}), mine.look});
+    stylePick_.options = {UiText("Choose a style...")};
+    for (const Preset& p : presets_) stylePick_.options.push_back(p.label);
+    stylePick_.selected = 0;
+}
+
+void AddRuleView::SyncLookInputs() {
+    sound_.selected = 0;
+    for (std::size_t i = 0; i < soundFiles_.size(); ++i)
+        if (soundFiles_[i] == draft_.look.sound) sound_.selected = static_cast<int>(i) + 1;
+    chatText_.SetValue(draft_.look.chatText == "{name}" ? std::string{} : draft_.look.chatText);
+}
+
 auto AddRuleView::TypeFilters() -> const std::vector<TypeFilter>& {
     static const std::vector<TypeFilter> filters{
         {"All", {}},           {"Weapons", {"weap"}},  {"Body armor", {"tors"}}, {"Helms", {"helm"}},
@@ -1001,7 +1052,7 @@ void AddRuleView::ShowStep() {
     const bool look = step_ == Step::Look;
     for (Widget* w : std::initializer_list<Widget*>{&borderLabel_, &backLabel_, &nameLabel_, &soundLabel_, &borderNone_, &backNone_, &nameGame_,
                                                     &beam_, &chat_, &sound_, &play_, &chatText_, &iconLabel_, &icon_, &iconSizeLabel_, &iconSize_,
-                                                    &iconSizeValue_})
+                                                    &iconSizeValue_, &styleLabel_, &stylePick_, &styleName_, &saveStyle_, &styleNote_})
         w->visible = look;
     for (auto* row : {&borderSw_, &backSw_, &nameSw_, &beamSw_, &chatSw_})
         for (overlay::Swatch& s : *row) s.visible = look;
@@ -1235,6 +1286,11 @@ void AddRuleView::Layout(const LayoutContext& c) {
                 }
                 cy += swH + m.S(8);
             };
+            const int pickH = std::max(m.S(30), m.LineHeight(Font::Body) + m.S(10));
+            styleLabel_.box = Box{left.left, cy, left.right, cy + small};
+            cy += small;
+            stylePick_.box = Box{left.left, cy, left.left + std::min(m.S(420), left.Width()), cy + pickH};
+            cy += pickH + m.S(10);
             row(&borderLabel_, &borderNone_, borderSw_);
             row(&backLabel_, &backNone_, backSw_);
             row(&nameLabel_, &nameGame_, nameSw_);
@@ -1260,8 +1316,16 @@ void AddRuleView::Layout(const LayoutContext& c) {
             iconSizeValue_.color = theme.text;
             iconSize_.box = Box{iconSizeLabel_.box.right + m.S(4), cy, iconSizeValue_.box.left - gap, cy + dropH};
             // Right: the label on the ground, then the minimap.
-            previewBox_ = Box{right.left, right.top, right.right, right.top + right.Height() * 55 / 100};
-            minimapBox_ = Box{right.left, previewBox_.bottom + gap, right.right, right.bottom};
+            // Under them: save this style under a name.
+            const int saveH = std::max(m.S(30), m.LineHeight(Font::Body) + m.S(10));
+            styleNote_.box = Box{right.left, right.bottom - small * 2, right.right, right.bottom};
+            styleNote_.color = theme.gold;
+            const int saveW = m.TextWidth(UiText(saveStyle_.label), Font::Body) + m.S(28);
+            saveStyle_.box = Box{right.right - saveW, styleNote_.box.top - gap - saveH, right.right, styleNote_.box.top - gap};
+            styleName_.box = Box{right.left, saveStyle_.box.top, saveStyle_.box.left - gap, saveStyle_.box.bottom};
+            const int pictures = styleName_.box.top - gap - right.top;
+            previewBox_ = Box{right.left, right.top, right.right, right.top + pictures * 55 / 100};
+            minimapBox_ = Box{right.left, previewBox_.bottom + gap, right.right, styleName_.box.top - gap};
             break;
         }
         case Step::Check: {
@@ -1286,6 +1350,8 @@ void AddRuleView::FocusList(std::vector<Widget*>& out) {
     out.push_back(&etherealLabel_);
     for (overlay::Chip& c : ethereal_) out.push_back(&c);
     for (Widget* w : std::initializer_list<Widget*>{&statSearch_, &statList_, &atLeastLabel_, &atLeast_}) out.push_back(w);
+    out.push_back(&styleLabel_);
+    out.push_back(&stylePick_);
     for (overlay::Checkbox& b : levels_) out.push_back(&b);
     out.push_back(&borderLabel_);
     out.push_back(&borderNone_);
@@ -1301,6 +1367,7 @@ void AddRuleView::FocusList(std::vector<Widget*>& out) {
     for (Widget* w : std::initializer_list<Widget*>{&soundLabel_, &sound_, &play_, &chat_, &chatText_}) out.push_back(w);
     for (overlay::Swatch& s : chatSw_) out.push_back(&s);
     for (Widget* w : std::initializer_list<Widget*>{&iconLabel_, &icon_, &iconSizeLabel_, &iconSize_, &iconSizeValue_}) out.push_back(w);
+    for (Widget* w : std::initializer_list<Widget*>{&styleName_, &saveStyle_, &styleNote_}) out.push_back(w);
     for (Widget* w : std::initializer_list<Widget*>{&checkLines_, &summary_, &status_, &back_, &next_, &finish_}) out.push_back(w);
 }
 

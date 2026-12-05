@@ -17,18 +17,22 @@ using overlay::Font;
 using overlay::UiFormat;
 using overlay::UiText;
 
-auto OpenRuleEditor(Ui& ui, const std::shared_ptr<Loaded>& loaded, const std::string& id) -> std::string {
+auto OpenRuleEditor(Ui& ui, const std::shared_ptr<Loaded>& loaded, const std::string& id, bool styleStep) -> std::string {
     if (!loaded || loaded->session == nullptr || loaded->game == nullptr) return UiText("The filter cannot be changed here.");
     if (id.empty()) return UiText("This rule has no id (R### or U###), so it cannot be edited.");
     const edit::Session& session = *loaded->session;
     RuleDraft draft;
+    const auto open = [&ui, styleStep](std::shared_ptr<AddRuleView> steps) {
+        if (styleStep && steps->StepUsed(AddRuleView::Step::Look)) steps->GoTo(AddRuleView::Step::Look);
+        ui.PushView(std::move(steps));
+    };
     if (const edit::OwnRule* own = session.Own(id); own != nullptr) {
         if (own->replaces.empty() && FromRule(own->rule, *loaded->game, draft)) {  // made with the steps
-            ui.PushView(std::make_shared<AddRuleView>(loaded, draft, id));
+            open(std::make_shared<AddRuleView>(loaded, draft, id));
             return {};
         }
         if (EditFromRule(own->rule, *loaded->game, draft)) {
-            ui.PushView(std::make_shared<AddRuleView>(loaded, draft, id, own->replaces));
+            open(std::make_shared<AddRuleView>(loaded, draft, id, own->replaces));
             return {};
         }
         return UiText("The steps cannot tell which items this rule is for, so they cannot edit it.");
@@ -36,7 +40,7 @@ auto OpenRuleEditor(Ui& ui, const std::shared_ptr<Loaded>& loaded, const std::st
     if (session.AuthorRule(id) == nullptr) return UiText("This rule cannot be edited.");
     if (!EditFromRule(session.Effective(id), *loaded->game, draft))
         return UiText("The steps cannot tell which items this rule is for, so they cannot edit it. Its strictness levels, what it does and its items can still be changed here.");
-    ui.PushView(std::make_shared<AddRuleView>(loaded, draft, std::string{}, id));
+    open(std::make_shared<AddRuleView>(loaded, draft, std::string{}, id));
     return {};
 }
 

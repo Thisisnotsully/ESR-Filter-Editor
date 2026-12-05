@@ -5,6 +5,7 @@
 #pragma once
 
 #include <functional>
+#include <map>
 #include <memory>
 #include <string>
 #include <vector>
@@ -132,6 +133,10 @@ public:
     auto HelpButton() -> overlay::Button& { return help_; }
     auto AddRule() -> overlay::Button& { return addRule_; }
     auto EditRule() -> overlay::Button& { return editRule_; }
+    [[nodiscard]] auto StyleButtonOf(int row) const -> overlay::Box {
+        const auto it = styleButtons_.find(row);
+        return it != styleButtons_.end() ? it->second : overlay::Box{};
+    }
     auto OpenFolder() -> overlay::Button& { return openFolder_; }
     auto DeleteFilter() -> overlay::Button& { return deleteFilter_; }
     auto Volume() -> overlay::Slider& { return volume_; }
@@ -185,6 +190,9 @@ private:
     overlay::Button help_;  // the guide
     overlay::Button addRule_;
     overlay::Button editRule_;  // the rule chosen in the list, in the rule steps
+    mutable std::map<int, overlay::Box> styleButtons_;  // a row's "Style" button, where it was painted
+    [[nodiscard]] auto RowHasStyle(int row) const -> bool;
+    void OpenStyle(int row, Ui& ui);
     overlay::Button openFolder_;    // the loot filter's filters folder in File Explorer
     overlay::Button deleteFilter_;  // the filter in use, when it is the player's own
     DraftMaker pendingDraft_;  // the hover key's rule, waiting for the filter

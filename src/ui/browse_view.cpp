@@ -276,6 +276,12 @@ BrowseView::BrowseView(std::shared_ptr<Source> source) : source_(std::move(sourc
     ruleList_.emptyText = "No rules match";
     ruleList_.paintRow = [this](Canvas& c, int i, const Box& row, const overlay::ListView::RowState& s) { PaintRuleRow(c, i, row, s); };
     ruleList_.onActivate = [this](int index, Ui& ui) { OpenRule(index, ui); };
+    ruleList_.onPress = [this](int index, int x, int y, Ui& ui) {
+        const auto it = styleButtons_.find(index);
+        if (it == styleButtons_.end() || !it->second.Contains(x, y)) return false;
+        OpenStyle(index, ui);
+        return true;
+    };
     message_.translate = false;
     message_.flags = kCenter | kVCenter;
 }
@@ -934,7 +940,20 @@ void BrowseView::PaintRuleRow(Canvas& canvas, int index, const Box& row, const o
         for (const std::string& e : s.effects) line += (line.empty() || line.ends_with("·  ") ? "" : "  ·  ") + overlay::StripColorCodes(e);
     }
     if (line.empty()) line = UiText("Every time");
-    const Box when{left, split + canvas.S(2), row.right - pad, row.bottom - canvas.S(2)};
+    // A rule that changes how items look: its Style button at the right of the second line.
+    int whenRight = row.right - pad;
+    if (RowHasStyle(index)) {
+        const int w = canvas.TextWidth(UiText("Style"), Font::Small) + canvas.S(18);
+        const Box button{row.right - pad - w, split + canvas.S(1), row.right - pad, row.bottom - canvas.S(3)};
+        canvas.FillAlpha(button, theme.gold, 40);
+        canvas.Frame(button, theme.gold);
+        canvas.Text(UiText("Style"), button, theme.text, Font::Small, kCenter | kVCenter | kSingleLine | kNoHighlight);
+        styleButtons_[index] = button;
+        whenRight = button.left - pad;
+    } else {
+        styleButtons_.erase(index);
+    }
+    const Box when{left, split + canvas.S(2), whenRight, row.bottom - canvas.S(2)};
     canvas.PushClip(when);
     canvas.Text(line, when, theme.dim, Font::Small, kSingleLine);
     canvas.PopClip();
@@ -946,8 +965,29 @@ void BrowseView::PaintRuleRow(Canvas& canvas, int index, const Box& row, const o
                     Font::Small, kRight | kSingleLine | kNoHighlight);
 }
 
+auto BrowseView::RowHasStyle(int row) const -> bool {
+    if (!loaded_ || loaded_->session == nullptr || row < 0 || row >= static_cast<int>(shown_.size())) return false;
+    const document::Rule& rule = loaded_->doc.Rules()[static_cast<std::size_t>(shown_[static_cast<std::size_t>(row)])];
+    return !rule.id.empty() && rule.value.IsObject() && HasStyle(rule.value);
+}
+
+void BrowseView::OpenStyle(int row, Ui& ui) {
+    if (!RowHasStyle(row)) return;
+    const document::Rule& rule = loaded_->doc.Rules()[static_cast<std::size_t>(shown_[static_cast<std::size_t>(row)])];
+    const std::string why = OpenRuleEditor(ui, loaded_, rule.id, true);
+    if (why.empty()) return;
+    overlay::DialogSpec spec;
+    spec.title = "This rule's style cannot be edited here";
+    spec.message = why;
+    spec.confirm = "OK";
+    spec.cancel.clear();
+    spec.confirmIsDefault = true;
+    ui.ShowDialog(spec, [](bool) {});
+}
+
 void BrowseView::HelpRows(const Widget* focused, std::vector<overlay::HelpRow>& out) const {
     if (focused == &ruleList_) out.push_back({overlay::Glyph::A, "Enter", "Open the rule"});
+    if (focused == &ruleList_ && RowHasStyle(ruleList_.Selected())) out.push_back({overlay::Glyph::Y, "", "Edit its style"});
     out.push_back({overlay::Glyph::LBRB, "", "Previous / next section"});
     out.push_back({overlay::Glyph::None, "Ctrl+F", "Search"});
 }
@@ -964,6 +1004,10 @@ auto BrowseView::Key(const overlay::KeyEvent& event, Ui& ui) -> bool {
 
 auto BrowseView::Pad(const overlay::PadEvent& event, Ui& ui) -> bool {
     if (empty_) return false;
+    if (event.button == overlay::pad::Button::Y && ui.Focused() == &ruleList_ && RowHasStyle(ruleList_.Selected())) {
+        OpenStyle(ruleList_.Selected(), ui);
+        return true;
+    }
     if (event.button == overlay::pad::Button::LB || event.button == overlay::pad::Button::RB) {
         const int step = event.button == overlay::pad::Button::LB ? -1 : 1;
         const int rows = static_cast<int>(rows_.size());

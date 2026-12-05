@@ -271,6 +271,79 @@ auto SelectFilter(const Folders& folders, const std::string& id, std::string& er
     return true;
 }
 
+namespace {
+
+auto MyStylesPath(const std::string& userFolder) -> fs::path { return P(userFolder) / "esr-filter-editor" / "my-styles.json"; }
+
+auto WriteMyStyles(const std::string& userFolder, const std::vector<MyStyle>& styles, std::string& error) -> bool {
+    Value list = Value::Array();
+    for (const MyStyle& s : styles) list.array.push_back(Value::Object({{"name", Value::String(s.name)}, {"look", s.look}}));
+    const Value root = Value::Object({{"about", Value::String("Styles saved in the ESR Filter Editor's rule steps.")}, {"styles", std::move(list)}});
+    std::error_code ec;
+    fs::create_directories(MyStylesPath(userFolder).parent_path(), ec);
+    if (!WriteText(U(MyStylesPath(userFolder)), document::Render(root) + "\n")) {
+        error = "could not write " + U(MyStylesPath(userFolder));
+        return false;
+    }
+    return true;
+}
+
+auto TrimName(std::string name) -> std::string {
+    while (!name.empty() && (name.back() == ' ' || name.back() == '\t')) name.pop_back();
+    std::size_t start = 0;
+    while (start < name.size() && (name[start] == ' ' || name[start] == '\t')) ++start;
+    return name.substr(start);
+}
+
+}  // namespace
+
+auto LoadMyStyles(const std::string& userFolder) -> std::vector<MyStyle> {
+    std::vector<MyStyle> out;
+    std::string text;
+    if (userFolder.empty() || !ReadText(U(MyStylesPath(userFolder)), text)) return out;
+    document::Syntax syntax;
+    document::Diag diag;
+    if (!document::ParseSyntax(text, syntax, diag)) return out;
+    const Value root = document::ToValue(syntax, text, syntax.root);
+    const Value* styles = root.IsObject() ? root.Find("styles") : nullptr;
+    if (styles == nullptr || !styles->IsArray()) return out;
+    for (const Value& s : styles->array) {
+        const Value* name = s.Find("name");
+        const Value* look = s.Find("look");
+        if (name != nullptr && name->IsString() && !name->Str().empty() && look != nullptr && look->IsObject()) out.push_back({name->Str(), *look});
+    }
+    return out;
+}
+
+auto SaveMyStyle(const std::string& userFolder, const std::string& name, const Value& look, std::string& error) -> bool {
+    const std::string clean = TrimName(name);
+    if (clean.empty()) {
+        error = "give the style a name";
+        return false;
+    }
+    if (!look.IsObject() || look.object.empty()) {
+        error = "choose at least one colour, the beam, a sound, a chat line or an icon first";
+        return false;
+    }
+    std::vector<MyStyle> styles = LoadMyStyles(userFolder);
+    bool replaced = false;
+    for (MyStyle& s : styles)
+        if (s.name == clean) {
+            s.look = look;
+            replaced = true;
+        }
+    if (!replaced) styles.push_back({clean, look});
+    return WriteMyStyles(userFolder, styles, error);
+}
+
+auto DeleteMyStyle(const std::string& userFolder, const std::string& name, std::string& error) -> bool {
+    std::vector<MyStyle> styles = LoadMyStyles(userFolder);
+    const auto before = styles.size();
+    std::erase_if(styles, [&](const MyStyle& s) { return s.name == name; });
+    if (styles.size() == before) return true;
+    return WriteMyStyles(userFolder, styles, error);
+}
+
 auto CanDeleteFilter(const Folders& folders, const std::string& id, std::string& error) -> bool {
     if (id.rfind("user:", 0) != 0 || PathOfId(id, folders).empty()) {
         error = "only your own filters can be deleted (an author's filter comes back with the next update)";

@@ -493,6 +493,56 @@ auto ToRules(const RuleDraft& draft, const gamedata::GameData& game, const std::
     return out;
 }
 
+auto LookFrom(const Value& rule) -> Look {
+    Look look;
+    if (const Value* border = rule.Find("labelBorder"); border != nullptr && border->IsObject()) {
+        Rgb c;
+        if (ReadRgb(border->Find("color"), c)) look.border = c;
+    }
+    {
+        Rgb c;
+        if (ReadRgb(rule.Find("labelBackground"), c)) look.background = c;
+    }
+    if (const Value* prefix = rule.Find("namePrefix"); prefix != nullptr && prefix->IsString() && prefix->Str().size() >= 3) {
+        const char code = prefix->Str().back();
+        for (std::size_t i = 0; i < NameColors().size(); ++i)
+            if (NameColors()[i].code == code) look.nameColor = static_cast<int>(i);
+    }
+    if (const Value* light = rule.Find("droplight"); light != nullptr && light->IsObject()) {
+        look.beam = true;
+        ReadRgb(light->Find("color"), look.beamColor);
+    }
+    if (const Value* sound = rule.Find("sound"); sound != nullptr && sound->IsString()) look.sound = sound->Str();
+    if (const Value* icon = rule.Find("icon"); icon != nullptr && icon->IsObject()) {
+        if (const Value* name = icon->Find("iconName"); name != nullptr && name->IsString()) look.icon = name->Str();
+        std::int64_t size = look.iconSize;
+        if (const Value* v = icon->Find("iconSize"); v != nullptr && v->AsInteger(size)) look.iconSize = static_cast<int>(size);
+    }
+    if (const Value* chat = rule.Find("chatMessage"); chat != nullptr && chat->IsString()) {
+        look.chat = true;
+        std::string text = chat->Str();
+        if (text.rfind("\xC3\xBF" "c", 0) == 0 && text.size() >= 4) {
+            for (std::size_t i = 0; i < NameColors().size(); ++i)
+                if (NameColors()[i].code == text[3]) look.chatColor = static_cast<int>(i);
+            text = text.substr(4);
+        }
+        look.chatText = text;
+    }
+    return look;
+}
+
+auto LookValue(const Look& look) -> Value {
+    Value out = Value::Object();
+    PutLook(out, look);
+    return out;
+}
+
+auto HasStyle(const Value& rule) -> bool {
+    for (const char* key : {"useStyle", "labelBorder", "labelBackground", "namePrefix", "nameSuffix", "droplight", "sound", "icon", "chatMessage"})
+        if (rule.Find(key) != nullptr) return true;
+    return false;
+}
+
 namespace {
 auto ReadRule(const Value& rule, const gamedata::GameData& game, RuleDraft& out, bool looseAction) -> bool;
 }  // namespace
@@ -528,40 +578,8 @@ auto ReadRule(const Value& rule, const gamedata::GameData& game, RuleDraft& out,
     };
 
     // The look, and what happens.
-    Look& look = out.look;
-    if (const Value* border = rule.Find("labelBorder"); border != nullptr && border->IsObject()) {
-        Rgb c;
-        if (ReadRgb(border->Find("color"), c)) look.border = c;
-    }
-    {
-        Rgb c;
-        if (ReadRgb(rule.Find("labelBackground"), c)) look.background = c;
-    }
-    if (const Value* prefix = rule.Find("namePrefix"); prefix != nullptr && prefix->IsString() && prefix->Str().size() >= 3) {
-        const char code = prefix->Str().back();
-        for (std::size_t i = 0; i < NameColors().size(); ++i)
-            if (NameColors()[i].code == code) look.nameColor = static_cast<int>(i);
-    }
-    if (const Value* light = rule.Find("droplight"); light != nullptr && light->IsObject()) {
-        look.beam = true;
-        ReadRgb(light->Find("color"), look.beamColor);
-    }
-    if (const Value* sound = rule.Find("sound"); sound != nullptr && sound->IsString()) look.sound = sound->Str();
-    if (const Value* icon = rule.Find("icon"); icon != nullptr && icon->IsObject()) {
-        if (const Value* name = icon->Find("iconName"); name != nullptr && name->IsString()) look.icon = name->Str();
-        std::int64_t size = look.iconSize;
-        if (const Value* v = icon->Find("iconSize"); v != nullptr && v->AsInteger(size)) look.iconSize = static_cast<int>(size);
-    }
-    if (const Value* chat = rule.Find("chatMessage"); chat != nullptr && chat->IsString()) {
-        look.chat = true;
-        std::string text = chat->Str();
-        if (text.rfind("\xC3\xBF" "c", 0) == 0 && text.size() >= 4) {
-            for (std::size_t i = 0; i < NameColors().size(); ++i)
-                if (NameColors()[i].code == text[3]) look.chatColor = static_cast<int>(i);
-            text = text.substr(4);
-        }
-        look.chatText = text;
-    }
+    out.look = LookFrom(rule);
+    const Look& look = out.look;
     const bool hasLevels = rule.Find("activeInLevels") != nullptr;
     if (const Value* e = rule.Find("isEthereal"); e != nullptr && e->IsBool())
         out.ethereal = e->boolean ? RuleDraft::Ethereal::Only : RuleDraft::Ethereal::Not;

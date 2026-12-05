@@ -39,6 +39,7 @@ auto HelpTopics() -> const std::vector<HelpTopic>& {
              "Change what it does (Hide, Always show or neither), its strictness levels, or take items out of it.",
              "Undo puts the author's version of the rule back.",
              "Edit rule (top bar, or Edit this rule on its card) opens the rule in the add-rule steps. Saving switches the author's rule off and puts your edited copy in its place; whatever you do not change stays exactly as the author wrote it. Delete the copy to get the author's rule back.",
+             "Rules that change how items look have a Style button on their row (or press Y). It opens the rule straight at the Style step. There, Start from a style fills in one of the filter's styles or one of your own; type a name and press Save as my style to keep the look you made for any rule.",
              "Your own rules (U001, U002, ...) can be changed again or deleted.",
          }},
         {"Adding a rule",

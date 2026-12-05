@@ -1073,6 +1073,59 @@ static void ViewTests(const std::shared_ptr<const gamedata::GameData>& game, con
                 }
             }
         }
+        // Style buttons: none on a hide rule; R053 (uses AffixGood) has one, which opens the steps at Style.
+        {
+            h.view->Search().SetValue("");
+            h.form.Focus(&h.view->Search());
+            h.Type("R095");
+            h.Paint();
+            CHECK(h.view->ShownRules().size() == 1 && h.view->StyleButtonOf(0).Empty());
+            h.view->Search().SetValue("");
+            h.form.Focus(&h.view->Search());
+            h.Type("R053");
+            h.form.Focus(&h.view->Rules());
+            h.view->Rules().Select(0, nullptr);
+            h.platform.pushed.clear();
+            h.Paint();
+            const esrfe::overlay::Box button = h.view->StyleButtonOf(0);
+            CHECK(h.view->ShownRules().size() == 1 && !button.Empty());
+            CHECK(h.view->Rules().onPress && h.view->Rules().onPress(0, button.CentreX(), button.CentreY(), h.form));
+            CHECK(!h.view->Rules().onPress(0, button.left - 40, button.CentreY(), h.form));  // elsewhere on the row: the usual click
+            auto steps = h.platform.pushed.empty() ? nullptr : std::dynamic_pointer_cast<AddRuleView>(h.platform.pushed.back());
+            CHECK(steps != nullptr && steps->CurrentStep() == AddRuleView::Step::Look && steps->Title() == "Edit R053");
+            if (steps != nullptr) {
+                esrfe::overlay::Form sf{h.platform, steps};
+                sf.Layout(h.client, h.content);
+                // The filter's AffixGood is chosen already; the dropdown lists the filter's styles.
+                const auto& opts = steps->StylePick().options;
+                CHECK(steps->StylePick().selected > 0 && opts[static_cast<std::size_t>(steps->StylePick().selected)] == "AffixGood");
+                CHECK(steps->StyleNote().find("AffixGood") != std::string::npos);
+                int max = -1;
+                for (std::size_t i = 0; i < opts.size(); ++i)
+                    if (opts[i] == "AffixMax") max = static_cast<int>(i);
+                CHECK(max > 0);
+                const auto before = steps->Draft().look;
+                steps->StylePick().selected = max;
+                steps->StylePick().onChange(max, sf);
+                CHECK(!(steps->Draft().look == before) && steps->Draft().look.Any());
+                // Save it under a name: it is offered as "Mine: Loud" from now on.
+                steps->StyleName().SetValue("");
+                steps->SaveStyle().onClick(sf);
+                CHECK(steps->StyleNote().find("Not saved") != std::string::npos);
+                steps->StyleName().SetValue("Loud");
+                steps->SaveStyle().onClick(sf);
+                CHECK(fs::exists(user / "esr-filter-editor" / "my-styles.json"));
+                const auto& after = steps->StylePick().options;
+                CHECK(std::find(after.begin(), after.end(), "Mine: Loud") != after.end());
+                const auto mine = edit::LoadMyStyles(user.string());
+                CHECK(mine.size() == 1 && mine[0].name == "Loud" && LookFrom(mine[0].look) == steps->Draft().look);
+                // Saving the same name again replaces it.
+                steps->SaveStyle().onClick(sf);
+                CHECK(edit::LoadMyStyles(user.string()).size() == 1);
+                std::string error;
+                CHECK(edit::DeleteMyStyle(user.string(), "Loud", error) && edit::LoadMyStyles(user.string()).empty());
+            }
+        }
         // The hover key: the item's rule, waiting for the filter when needed.
         h.platform.pushed.clear();
         h.view->StartRule(h.form, [](const gamedata::GameData& g) { return FromItem("xhl", 3, -1, {{g.stats.Id("extra_curse"), 0, 1}}, g); });

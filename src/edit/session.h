@@ -48,6 +48,17 @@ struct FilterChoice {
 auto ListFilters(const Folders& folders) -> std::vector<FilterChoice>;
 // Makes `id` the loot filter's active filter (selection.json); the loot filter loads it a moment later.
 auto SelectFilter(const Folders& folders, const std::string& id, std::string& error) -> bool;
+// A style the player saved in the rule steps, for any of their rules: its name and the look's rule keys.
+// Kept in <user>\esr-filter-editor\my-styles.json, shared by all their filters.
+struct MyStyle {
+    std::string name;
+    Value look;
+};
+auto LoadMyStyles(const std::string& userFolder) -> std::vector<MyStyle>;
+// Saves (or, with the same name, replaces) a style.
+auto SaveMyStyle(const std::string& userFolder, const std::string& name, const Value& look, std::string& error) -> bool;
+auto DeleteMyStyle(const std::string& userFolder, const std::string& name, std::string& error) -> bool;
+
 // Whether the player may delete `id`: a filter in their own folder ("user:"), not an author's download or the
 // mod's. `error` says why not (also when other versions are built on it).
 auto CanDeleteFilter(const Folders& folders, const std::string& id, std::string& error) -> bool;
