@@ -58,6 +58,10 @@ auto LoadMyStyles(const std::string& userFolder) -> std::vector<MyStyle>;
 // Saves (or, with the same name, replaces) a style.
 auto SaveMyStyle(const std::string& userFolder, const std::string& name, const Value& look, std::string& error) -> bool;
 auto DeleteMyStyle(const std::string& userFolder, const std::string& name, std::string& error) -> bool;
+// A name without spaces or tabs around it.
+auto TrimName(std::string name) -> std::string;
+// The player's styles as "styles" members, for Merge.
+auto MyStyleMembers(const std::string& userFolder) -> std::vector<document::Member>;
 
 // Whether the player may delete `id`: a filter in their own folder ("user:"), not an author's download or the
 // mod's. `error` says why not (also when other versions are built on it).
@@ -141,6 +145,9 @@ public:
     [[nodiscard]] auto IconNames() const -> std::vector<std::string>;
     [[nodiscard]] auto IconPath(const std::string& name) const -> std::string;
 
+    // The player's styles were changed: read them again (the next view and save have them).
+    void ReloadStyles();
+
     void Resolve(const Conflict& conflict, bool keepMine);
     // The update is taken in: later merges compare with this version of the author's filter.
     void FinishConflicts();
@@ -165,6 +172,7 @@ private:
     std::string viewText_;
     std::vector<Conflict> conflicts_;
     std::vector<std::string> notes_;
+    std::vector<document::Member> myStyles_;
 };
 
 // Brings every player's copy in the filters folder up to date with its author's filter (when the game starts: the
@@ -176,6 +184,7 @@ struct CopyUpdate {
     std::size_t conflicts = 0;
     std::string error;
 };
-auto UpdateCopies(const Folders& folders) -> std::vector<CopyUpdate>;
+// all: every copy is written again, changed or not (the player's styles changed, and every filter has them).
+auto UpdateCopies(const Folders& folders, bool all = false) -> std::vector<CopyUpdate>;
 
 }  // namespace esrfe::edit

@@ -1096,34 +1096,82 @@ static void ViewTests(const std::shared_ptr<const gamedata::GameData>& game, con
             if (steps != nullptr) {
                 esrfe::overlay::Form sf{h.platform, steps};
                 sf.Layout(h.client, h.content);
-                // The filter's AffixGood is chosen already; the dropdown lists the filter's styles.
+                // AffixGood is chosen already, and the look shows it (its gold border and light), with the rule's own on top.
                 const auto& opts = steps->StylePick().options;
                 CHECK(steps->StylePick().selected > 0 && opts[static_cast<std::size_t>(steps->StylePick().selected)] == "AffixGood");
-                CHECK(steps->StyleNote().find("AffixGood") != std::string::npos);
+                CHECK(steps->Draft().look.style == "AffixGood" && steps->Draft().look.border == (Rgb{255, 200, 0}) && steps->Draft().look.beam);
+                CHECK(steps->StyleNote().find("Uses the style AffixGood") != std::string::npos);
                 int max = -1;
                 for (std::size_t i = 0; i < opts.size(); ++i)
                     if (opts[i] == "AffixMax") max = static_cast<int>(i);
                 CHECK(max > 0);
-                const auto before = steps->Draft().look;
+                // AffixMax replaces it: its red border, light, sound and star; the copy says useStyle AffixMax and adds nothing of its own.
                 steps->StylePick().selected = max;
                 steps->StylePick().onChange(max, sf);
-                CHECK(!(steps->Draft().look == before) && steps->Draft().look.Any());
-                // Save it under a name: it is offered as "Mine: Loud" from now on.
+                const auto& look = steps->Draft().look;
+                CHECK(look.style == "AffixMax" && look.border == (Rgb{255, 0, 0}) && look.sound == "other.mp3" && look.icon == "goldstar");
+                {
+                    const edit::OwnRule copy = EditedRule(steps->Draft(), *data->game, "x");
+                    const document::Value* uses = copy.rule.Find("useStyle");
+                    CHECK(uses != nullptr && uses->Str() == "AffixMax");
+                    CHECK(copy.rule.Find("labelBorder") == nullptr && copy.rule.Find("sound") == nullptr && copy.rule.Find("icon") == nullptr);
+                    CHECK(copy.rule.Find("nameSuffix") != nullptr);  // the rule's own name text stays
+                }
+                // Back to AffixGood: nothing of AffixMax is left.
+                int good = -1;
+                for (std::size_t i = 0; i < opts.size(); ++i)
+                    if (opts[i] == "AffixGood") good = static_cast<int>(i);
+                steps->StylePick().onChange(good, sf);
+                CHECK(look.style == "AffixGood" && look.sound.empty() && look.icon.empty() && look.border == (Rgb{255, 200, 0}));
+                {
+                    const edit::OwnRule copy = EditedRule(steps->Draft(), *data->game, "x");
+                    CHECK(copy.rule.Find("useStyle")->Str() == "AffixGood" && copy.rule.Find("sound") == nullptr && copy.rule.Find("labelBorder") == nullptr);
+                }
+                // A part turned off that the style has: the rule stops using it and gets the whole look as its own.
+                steps->StylePick().onChange(max, sf);
+                {
+                    RuleDraft d = steps->Draft();
+                    d.look.sound.clear();
+                    CHECK(!StyleKept(d.look));
+                    const edit::OwnRule copy = EditedRule(d, *data->game, "x");
+                    CHECK(copy.rule.Find("useStyle") == nullptr && copy.rule.Find("labelBorder") != nullptr && copy.rule.Find("sound") == nullptr);
+                    // One part changed: it goes on top of the style.
+                    d = steps->Draft();
+                    d.look.border = Rgb{0, 0, 255};
+                    const edit::OwnRule over = EditedRule(d, *data->game, "x");
+                    CHECK(over.rule.Find("useStyle")->Str() == "AffixMax" && over.rule.Find("labelBorder") != nullptr && over.rule.Find("sound") == nullptr);
+                }
+                // Save a style: not under one of the filter's names, not without a name.
+                steps->StyleName().SetValue("AffixGood");
+                steps->SaveStyle().onClick(sf);
+                CHECK(steps->StyleNote().find("one of the filter's own styles") != std::string::npos && edit::LoadMyStyles(user.string()).empty());
                 steps->StyleName().SetValue("");
                 steps->SaveStyle().onClick(sf);
                 CHECK(steps->StyleNote().find("Not saved") != std::string::npos);
                 steps->StyleName().SetValue("Loud");
                 steps->SaveStyle().onClick(sf);
-                CHECK(fs::exists(user / "esr-filter-editor" / "my-styles.json"));
-                const auto& after = steps->StylePick().options;
-                CHECK(std::find(after.begin(), after.end(), "Mine: Loud") != after.end());
+                CHECK(steps->StyleNote().find("Saved your style Loud") != std::string::npos);
                 const auto mine = edit::LoadMyStyles(user.string());
-                CHECK(mine.size() == 1 && mine[0].name == "Loud" && LookFrom(mine[0].look) == steps->Draft().look);
-                // Saving the same name again replaces it.
+                CHECK(mine.size() == 1 && mine[0].name == "Loud" && mine[0].look.Find("sound") != nullptr && mine[0].look.Find("chatMessage") == nullptr);
+                const auto& after = steps->StylePick().options;
+                CHECK(std::find(after.begin(), after.end(), "Loud (yours)") != after.end());
+                CHECK(look.style == "Loud" && after[static_cast<std::size_t>(steps->StylePick().selected)] == "Loud (yours)");
+                // The rule uses it by name, and the filter's view has it among its styles.
+                CHECK(EditedRule(steps->Draft(), *data->game, "x").rule.Find("useStyle")->Str() == "Loud");
+                {
+                    document::Document view;
+                    std::vector<document::Diag> diags;
+                    CHECK(document::Document::Parse(data->session->ViewText(), view, diags));
+                    bool found = false;
+                    for (const document::Style& st : view.Styles()) found = found || st.name == "Loud";
+                    CHECK(found);
+                }
+                // Saving the same name again updates it.
                 steps->SaveStyle().onClick(sf);
-                CHECK(edit::LoadMyStyles(user.string()).size() == 1);
+                CHECK(edit::LoadMyStyles(user.string()).size() == 1 && steps->StyleNote().find("Updated your style Loud") != std::string::npos);
                 std::string error;
                 CHECK(edit::DeleteMyStyle(user.string(), "Loud", error) && edit::LoadMyStyles(user.string()).empty());
+                data->session->ReloadStyles();
             }
         }
         // The hover key: the item's rule, waiting for the filter when needed.
@@ -1588,10 +1636,11 @@ int main(int argc, char** argv) {
     // Editing a filter rule: left alone, the copy is the rule word for word (its title aside); nearly every rule opens.
     {
         int opened = 0;
+        for (int pass = 0; pass < 2; ++pass)  // without, then with the filter's styles (as the editor opens rules)
         for (const document::Rule& rule : doc.Rules()) {
             RuleDraft d;
-            if (!EditFromRule(rule.value, game, d)) continue;
-            ++opened;
+            if (!EditFromRule(rule.value, game, d, pass == 1 ? &doc.Styles() : nullptr)) continue;
+            if (pass == 0) ++opened;
             document::Value copy = EditedRule(d, game, "x").rule, original = rule.value;
             copy.Erase("comment");
             original.Erase("comment");

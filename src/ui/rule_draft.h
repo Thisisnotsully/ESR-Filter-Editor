@@ -61,6 +61,10 @@ struct Look {
     int chatColor = 4;   // NameColors index
     std::string icon;    // a minimap icon: a .sprite of the filter's icons folder (without .sprite), "" for none
     int iconSize = 27;   // its size on the minimap, in pixels (the loot filter takes 4-256)
+    // A shared style of the filter this look uses ("" none), written as useStyle, and that style's keys. The look's
+    // fields are the whole look (the style's parts and the rule's own); only what differs from the style is written.
+    std::string style;
+    document::Value styleKeys;
     [[nodiscard]] auto Any() const -> bool {
         return border || background || nameColor >= 0 || beam || !sound.empty() || chat || !icon.empty();
     }
@@ -156,18 +160,29 @@ void Tidy(RuleDraft& draft, const gamedata::GameData& game);
 // Hide and plain show rules go "top"; a shown rule with a look goes "end" with keepShown (its colours last, never
 // hidden). The title is "<summary> | <action>"; the session puts the U### id in front.
 auto ToRules(const RuleDraft& draft, const gamedata::GameData& game, const std::string& summary) -> std::vector<edit::OwnRule>;
-auto FromRule(const document::Value& rule, const gamedata::GameData& game, RuleDraft& out) -> bool;
+// styles: the filter's shared styles, to show a rule's useStyle as part of its look (else only its own keys).
+auto FromRule(const document::Value& rule, const gamedata::GameData& game, RuleDraft& out,
+              const std::vector<document::Style>* styles = nullptr) -> bool;
 
 // The look in a rule's or a style's keys (labelBorder, labelBackground, namePrefix, droplight, sound, icon,
 // chatMessage), and back.
 auto LookFrom(const document::Value& keys) -> Look;
-auto LookValue(const Look& look) -> document::Value;
+auto LookValue(const Look& look) -> document::Value;  // every part as the rule's own (no useStyle)
+// The parts a shared style is made of (border, background, light, sound, icon), as a style's keys.
+auto StyleValue(const Look& look) -> document::Value;
+// Uses a shared style: its parts replace the look's (border, background, light, sound and icon; name colour and chat
+// line only when the style has them); the rest of the look stays.
+void TakeStyle(Look& look, const std::string& name, const document::Value& keys);
+// Whether the look still uses its style: it has every part the style sets. A part turned off (a style's sound set
+// to none) cannot be written on top of a style, so the rule then gets the whole look as its own, without useStyle.
+auto StyleKept(const Look& look) -> bool;
 // Whether a rule changes how items look (its own look keys, or a shared style).
 auto HasStyle(const document::Value& rule) -> bool;
 
 // Any rule of the filter, for the steps: false when the steps cannot tell which items it is for. The copy it makes
 // (EditedRule) keeps every part of the rule the player did not change, word for word.
-auto EditFromRule(const document::Value& rule, const gamedata::GameData& game, RuleDraft& out) -> bool;
+auto EditFromRule(const document::Value& rule, const gamedata::GameData& game, RuleDraft& out,
+                  const std::vector<document::Style>* styles = nullptr) -> bool;
 // The copy: the rule's text where the player changed nothing, the steps' where they did. Its place is "" (after the
 // rule it replaces, set by the caller), never kept shown by a companion.
 auto EditedRule(const RuleDraft& draft, const gamedata::GameData& game, const std::string& summary) -> edit::OwnRule;

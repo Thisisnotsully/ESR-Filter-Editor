@@ -137,6 +137,8 @@ struct MergeOptions {
     bool companions = true;  // the show-only copies of keepShown rules (the editor's own view leaves them out)
     bool keepOff = false;   // rules switched off stay (what the editor shows); the game's copy leaves them out
     bool findConflicts = true;
+    // The player's own styles (shared by all their filters), put in "styles"; theirs win over an author's of the same name.
+    std::vector<document::Member> styles;
 };
 
 // Applies the changes to the author's filter text. Conflicts are looked for only when the author's file changed since

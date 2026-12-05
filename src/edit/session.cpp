@@ -288,14 +288,14 @@ auto WriteMyStyles(const std::string& userFolder, const std::vector<MyStyle>& st
     return true;
 }
 
+}  // namespace
+
 auto TrimName(std::string name) -> std::string {
     while (!name.empty() && (name.back() == ' ' || name.back() == '\t')) name.pop_back();
     std::size_t start = 0;
     while (start < name.size() && (name[start] == ' ' || name[start] == '\t')) ++start;
     return name.substr(start);
 }
-
-}  // namespace
 
 auto LoadMyStyles(const std::string& userFolder) -> std::vector<MyStyle> {
     std::vector<MyStyle> out;
@@ -322,7 +322,7 @@ auto SaveMyStyle(const std::string& userFolder, const std::string& name, const V
         return false;
     }
     if (!look.IsObject() || look.object.empty()) {
-        error = "choose at least one colour, the beam, a sound, a chat line or an icon first";
+        error = "choose a border, a background, the light, a sound or an icon first: a style is made of those";
         return false;
     }
     std::vector<MyStyle> styles = LoadMyStyles(userFolder);
@@ -342,6 +342,12 @@ auto DeleteMyStyle(const std::string& userFolder, const std::string& name, std::
     std::erase_if(styles, [&](const MyStyle& s) { return s.name == name; });
     if (styles.size() == before) return true;
     return WriteMyStyles(userFolder, styles, error);
+}
+
+auto MyStyleMembers(const std::string& userFolder) -> std::vector<document::Member> {
+    std::vector<document::Member> out;
+    for (MyStyle& s : LoadMyStyles(userFolder)) out.push_back(document::Member{std::move(s.name), std::move(s.look)});
+    return out;
 }
 
 auto CanDeleteFilter(const Folders& folders, const std::string& id, std::string& error) -> bool {
@@ -441,6 +447,7 @@ auto Session::Open(const std::string& activeId, const std::string& activePath, c
     *this = Session{};
     folders_ = folders;
     activeId_ = activeId;
+    myStyles_ = MyStyleMembers(folders.user);
     if (StemOfId(activeId).empty() || folders.user.empty()) {
         error = "the loot filter's filters folder is not known";
         return false;
@@ -508,9 +515,15 @@ void Session::Rebuild() {
     options.findConflicts = false;
     options.titleSuffix.clear();
     options.companions = false;
+    options.styles = myStyles_;
     const MergeResult view = Merge(baseText_, changes_, options);
     viewText_ = view.ok ? view.text : baseText_;
     notes_ = view.notes;
+}
+
+void Session::ReloadStyles() {
+    myStyles_ = MyStyleMembers(folders_.user);
+    Rebuild();
 }
 
 auto Session::AuthorRule(const std::string& id) const -> const Value* {
@@ -645,7 +658,9 @@ auto Session::Save(std::string& error, bool& switched) -> bool {
     }
     if (conflicts_.empty()) changes_.baseHash = Hash(baseText_);
     changes_.baseVersion = base_.GetSettings().version;
-    const MergeResult merged = Merge(baseText_, changes_, MergeOptions{});
+    MergeOptions options;
+    options.styles = myStyles_;
+    const MergeResult merged = Merge(baseText_, changes_, options);
     if (!merged.ok) {
         error = merged.error;
         return false;
@@ -688,7 +703,7 @@ auto Session::NameVersion(const std::string& name, std::string& error) -> bool {
     return true;
 }
 
-auto UpdateCopies(const Folders& folders) -> std::vector<CopyUpdate> {
+auto UpdateCopies(const Folders& folders, bool all) -> std::vector<CopyUpdate> {
     std::vector<CopyUpdate> out;
     std::error_code ec;
     const fs::path folder = P(folders.user) / kEditorFolder;
@@ -700,7 +715,7 @@ auto UpdateCopies(const Folders& folders) -> std::vector<CopyUpdate> {
         ChangeSet changes;
         if (!ReadText(U(entry.path()), text) || !edit::Parse(text, changes, why) || changes.merged.empty()) continue;
         std::string author;
-        if (!ReadText(PathOfId(changes.base, folders), author) || Hash(author) == changes.baseHash) continue;
+        if (!ReadText(PathOfId(changes.base, folders), author) || (!all && Hash(author) == changes.baseHash)) continue;
         CopyUpdate update;
         update.copy = changes.merged;
         Session session;

@@ -397,38 +397,30 @@ AddRuleView::AddRuleView(std::shared_ptr<Loaded> loaded, RuleDraft draft, std::s
     }
     beam_.label = "Light beam where it drops";
     beam_.onChange = [this](bool on, Ui& ui) { draft_.look.beam = on; Changed(); ui.Repaint(); };
-    styleLabel_.text = "Start from a style";
+    styleLabel_.text = "Style";
     styleLabel_.font = Font::Small;
     stylePick_.translate = false;
     stylePick_.maxRows = 12;
     stylePick_.onChange = [this](int index, Ui& ui) {
-        if (index > 0 && index <= static_cast<int>(presets_.size())) {
-            draft_.look = LookFrom(presets_[static_cast<std::size_t>(index - 1)].look);
+        if (index <= 0) {
+            draft_.look.style.clear();
+            draft_.look.styleKeys = document::Value{};
+        } else if (index <= static_cast<int>(presets_.size())) {
+            const Preset& p = presets_[static_cast<std::size_t>(index - 1)];
+            TakeStyle(draft_.look, p.name, p.look);
             SyncLookInputs();
-            styleNote_.text = UiFormat("Started from {0}: change anything you like.", {presets_[static_cast<std::size_t>(index - 1)].label});
-            Changed();
         }
+        Changed();
         ui.Repaint();
     };
     styleName_.placeholder = "A name for this style";
     saveStyle_.label = "Save as my style";
     saveStyle_.onClick = [this](Ui& ui) {
-        std::string error;
-        const std::string name = styleName_.Value();
-        if (loaded_->source == nullptr || !edit::SaveMyStyle(loaded_->source->Folders().user, name, LookValue(draft_.look), error)) {
-            styleNote_.text = UiFormat("Not saved: {0}", {error.empty() ? std::string("no filters folder") : error});
-        } else {
-            styleNote_.text = UiFormat("Saved as your style \"{0}\": choose it under Start from a style in any rule.", {name});
-            RebuildPresets();
-        }
+        SaveStyleNow();
         ui.Repaint();
     };
     RebuildPresets();
-    if (const document::Value* uses = draft_.original.IsObject() ? draft_.original.Find("useStyle") : nullptr; uses != nullptr && uses->IsString()) {
-        for (std::size_t i = 0; i < presets_.size(); ++i)
-            if (presets_[i].label == uses->Str()) stylePick_.selected = static_cast<int>(i) + 1;
-        styleNote_.text = UiFormat("This rule uses the filter's style {0}; what you choose here is added on top of it.", {uses->Str()});
-    }
+    UpdateStyleNote();
     if (loaded_->session != nullptr) soundFiles_ = loaded_->session->SoundFiles();
     sound_.translate = false;
     sound_.options = {UiText("No sound")};
@@ -744,15 +736,67 @@ void AddRuleView::RebuildCategories() {
 }
 
 void AddRuleView::RebuildPresets() {
+    // The filter's styles (as its author wrote them), then the player's own, which every filter of theirs has.
     presets_.clear();
-    for (const document::Style& style : loaded_->doc.Styles())
-        if (style.value.IsObject() && LookFrom(style.value).Any()) presets_.push_back({style.name, style.value});
-    if (loaded_->source != nullptr)
-        for (const edit::MyStyle& mine : edit::LoadMyStyles(loaded_->source->Folders().user))
-            presets_.push_back({UiFormat("Mine: {0}", {mine.name}), mine.look});
-    stylePick_.options = {UiText("Choose a style...")};
+    const std::vector<edit::MyStyle> mine =
+        loaded_->source != nullptr ? edit::LoadMyStyles(loaded_->source->Folders().user) : std::vector<edit::MyStyle>{};
+    const auto isMine = [&mine](const std::string& name) {
+        return std::any_of(mine.begin(), mine.end(), [&name](const edit::MyStyle& m) { return m.name == name; });
+    };
+    const std::vector<document::Style>& filters = loaded_->session != nullptr ? loaded_->session->Base().Styles() : loaded_->doc.Styles();
+    for (const document::Style& style : filters)
+        if (!isMine(style.name) && style.value.IsObject() && LookFrom(style.value).Any()) presets_.push_back({style.name, style.name, style.value});
+    for (const edit::MyStyle& m : mine) presets_.push_back({UiFormat("{0} (yours)", {m.name}), m.name, m.look});
+    stylePick_.options = {UiText("No shared style")};
     for (const Preset& p : presets_) stylePick_.options.push_back(p.label);
+    SyncStylePick();
+}
+
+void AddRuleView::SyncStylePick() {
     stylePick_.selected = 0;
+    for (std::size_t i = 0; i < presets_.size(); ++i)
+        if (presets_[i].name == draft_.look.style) stylePick_.selected = static_cast<int>(i) + 1;
+}
+
+void AddRuleView::UpdateStyleNote() {
+    const std::string& name = draft_.look.style;
+    if (name.empty()) styleNote_.text = UiText("No shared style: this rule's look is its own.");
+    else if (StyleKept(draft_.look))
+        styleNote_.text = UiFormat("Uses the style {0}. What you change below is for this rule only; choosing another style replaces it.", {name});
+    else
+        styleNote_.text = UiFormat("This rule will stop using the style {0}, because part of it is turned off here; the look you see becomes the rule's own.", {name});
+}
+
+void AddRuleView::SaveStyleNow() {
+    const std::string name = edit::TrimName(styleName_.Value());
+    if (loaded_->source == nullptr || loaded_->session == nullptr) {
+        styleNote_.text = UiText("Not saved: the filters folder is not known.");
+        return;
+    }
+    for (const document::Style& style : loaded_->session->Base().Styles())
+        if (style.name == name) {
+            styleNote_.text = UiFormat("Not saved: {0} is one of the filter's own styles. Choose another name.", {name});
+            return;
+        }
+    const std::string user = loaded_->source->Folders().user;
+    const std::vector<edit::MyStyle> before = edit::LoadMyStyles(user);
+    const bool existed = std::any_of(before.begin(), before.end(), [&name](const edit::MyStyle& m) { return m.name == name; });
+    const document::Value value = StyleValue(draft_.look);
+    std::string error;
+    if (!edit::SaveMyStyle(user, name, value, error)) {
+        styleNote_.text = UiFormat("Not saved: {0}", {error});
+        return;
+    }
+    // Every filter of the player's has it: their copies are written again, and this one's view is rebuilt.
+    loaded_->session->ReloadStyles();
+    edit::UpdateCopies(loaded_->source->Folders(), true);
+    loaded_->stale = true;
+    TakeStyle(draft_.look, name, value);
+    RebuildPresets();
+    SyncLookInputs();
+    Changed();
+    styleNote_.text = existed ? UiFormat("Updated your style {0}: every rule that uses it changes too. This rule uses it.", {name})
+                              : UiFormat("Saved your style {0}. It is in all your filters, and this rule uses it.", {name});
 }
 
 void AddRuleView::SyncLookInputs() {
@@ -899,6 +943,8 @@ auto AddRuleView::Summary() const -> std::string {
 
 void AddRuleView::Changed() {
     Tidy(draft_, game_);
+    SyncStylePick();
+    UpdateStyleNote();
     if (categoriesFor_ != draft_.kind) RebuildCategories();
     offer_ = Offer(draft_, game_);
     RebuildStats();  // the rows point into offer_.stats: rebuilt whenever it is (a stale row crashed on a rarity change)

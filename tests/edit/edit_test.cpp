@@ -69,6 +69,34 @@ int main(int argc, char** argv) {
     // Merging the copy's title again does not add the suffix twice.
     CHECK(Merge(m.text, changes).text == m.text);
 
+    // The player's styles: put in "styles" (a new one at the end, one with an author's name replaces it), and a rule can use them.
+    {
+        MergeOptions withStyles;
+        const Value loud = Value::Object({{"sound", Value::String("other.mp3")}, {"droplight", Value::Object({{"color", Ints({0, 0, 255})}})}});
+        withStyles.styles.push_back(document::Member{"Loud", loud});
+        withStyles.styles.push_back(document::Member{"AffixGood", loud});
+        ChangeSet uses = changes;
+        OwnRule own;
+        own.rule = Value::Object({{"comment", Value::String("x")}, {"itemCodes", Value::Array({Value::String("hp1")})}, {"useStyle", Value::String("Loud")}});
+        own.place = "end";
+        uses.own.push_back(own);
+        const MergeResult styled = Merge(author, uses, withStyles);
+        CHECK(styled.ok);
+        document::Document out;
+        CHECK(Read(styled.text, out));
+        std::size_t authorStyles = base.Styles().size();
+        CHECK(out.Styles().size() == authorStyles + 1);
+        bool loudFound = false, goodIsMine = false;
+        for (const document::Style& st : out.Styles()) {
+            loudFound = loudFound || (st.name == "Loud" && st.value == loud);
+            goodIsMine = goodIsMine || (st.name == "AffixGood" && st.value == loud);
+        }
+        CHECK(loudFound && goodIsMine);
+        CHECK(!styled.notes.empty() && styled.notes.back().find("AffixGood") != std::string::npos);
+        // Again on its own result: the same text (nothing added twice).
+        CHECK(Merge(styled.text, uses, withStyles).ok);
+    }
+
     // Editing: levels, the action, an item, a rule off.
     RuleChange& c090 = changes.Get("R099");
     Value levels = Ints({3, 4});

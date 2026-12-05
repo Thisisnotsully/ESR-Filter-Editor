@@ -317,7 +317,7 @@ auto Complete(const RuleDraft& draft) -> bool {
 
 namespace {
 
-void PutLook(Value& rule, const Look& look) {
+void PutOwnLook(Value& rule, const Look& look) {
     if (look.border) rule.Set("labelBorder", Value::Object({{"color", Rgba(*look.border)}, {"width", Value::Integer(2)}}));
     if (look.background) rule.Set("labelBackground", Rgba(*look.background, 230));
     if (look.nameColor >= 0 && look.nameColor < static_cast<int>(NameColors().size()))
@@ -332,6 +332,25 @@ void PutLook(Value& rule, const Look& look) {
         const int c = std::clamp(look.chatColor, 0, static_cast<int>(NameColors().size()) - 1);
         rule.Set("chatMessage", Value::String(std::string("\xC3\xBF" "c") + NameColors()[static_cast<std::size_t>(c)].code + look.chatText));
     }
+}
+
+// The look: useStyle and what differs from the style, or (no style, or one it no longer keeps) every part.
+void PutLook(Value& rule, const Look& look) {
+    if (!StyleKept(look)) {
+        PutOwnLook(rule, look);
+        return;
+    }
+    rule.Set("useStyle", Value::String(look.style));
+    const Look s = LookFrom(look.styleKeys);
+    Look own = look;
+    if (own.border == s.border) own.border.reset();
+    if (own.background == s.background) own.background.reset();
+    if (own.nameColor == s.nameColor) own.nameColor = -1;
+    if (own.beam == s.beam && (!own.beam || own.beamColor == s.beamColor)) own.beam = false;
+    if (own.sound == s.sound) own.sound.clear();
+    if (own.icon == s.icon && own.iconSize == s.iconSize) own.icon.clear();
+    if (own.chat == s.chat && (!own.chat || (own.chatText == s.chatText && own.chatColor == s.chatColor))) own.chat = false;
+    PutOwnLook(rule, own);
 }
 
 void PutCommon(Value& rule, const RuleDraft& draft, const gamedata::GameData& game) {
@@ -493,8 +512,9 @@ auto ToRules(const RuleDraft& draft, const gamedata::GameData& game, const std::
     return out;
 }
 
-auto LookFrom(const Value& rule) -> Look {
-    Look look;
+namespace {
+// The look keys present in `rule` (a rule's or a style's), over `look`.
+void ReadLook(Look& look, const Value& rule) {
     if (const Value* border = rule.Find("labelBorder"); border != nullptr && border->IsObject()) {
         Rgb c;
         if (ReadRgb(border->Find("color"), c)) look.border = c;
@@ -528,13 +548,60 @@ auto LookFrom(const Value& rule) -> Look {
         }
         look.chatText = text;
     }
+}
+}  // namespace
+
+auto LookFrom(const Value& rule) -> Look {
+    Look look;
+    if (rule.IsObject()) ReadLook(look, rule);
     return look;
 }
 
 auto LookValue(const Look& look) -> Value {
     Value out = Value::Object();
-    PutLook(out, look);
+    PutOwnLook(out, look);
     return out;
+}
+
+auto StyleValue(const Look& look) -> Value {
+    Look parts;
+    parts.border = look.border;
+    parts.background = look.background;
+    parts.beam = look.beam;
+    parts.beamColor = look.beamColor;
+    parts.sound = look.sound;
+    parts.icon = look.icon;
+    parts.iconSize = look.iconSize;
+    Value out = Value::Object();
+    PutOwnLook(out, parts);
+    return out;
+}
+
+void TakeStyle(Look& look, const std::string& name, const Value& keys) {
+    const Look s = LookFrom(keys);
+    look.border = s.border;
+    look.background = s.background;
+    look.beam = s.beam;
+    look.beamColor = s.beamColor;
+    look.sound = s.sound;
+    look.icon = s.icon;
+    look.iconSize = s.iconSize;
+    if (keys.IsObject() && keys.Find("namePrefix") != nullptr) look.nameColor = s.nameColor;
+    if (keys.IsObject() && keys.Find("chatMessage") != nullptr) {
+        look.chat = s.chat;
+        look.chatText = s.chatText;
+        look.chatColor = s.chatColor;
+    }
+    look.style = name;
+    look.styleKeys = keys;
+}
+
+auto StyleKept(const Look& look) -> bool {
+    if (look.style.empty()) return false;
+    const Look s = LookFrom(look.styleKeys);
+    return (!s.border || look.border) && (!s.background || look.background) && (s.nameColor < 0 || look.nameColor >= 0) &&
+           (!s.beam || look.beam) && (s.sound.empty() || !look.sound.empty()) && (s.icon.empty() || !look.icon.empty()) &&
+           (!s.chat || look.chat);
 }
 
 auto HasStyle(const Value& rule) -> bool {
@@ -544,14 +611,18 @@ auto HasStyle(const Value& rule) -> bool {
 }
 
 namespace {
-auto ReadRule(const Value& rule, const gamedata::GameData& game, RuleDraft& out, bool looseAction) -> bool;
+auto ReadRule(const Value& rule, const gamedata::GameData& game, RuleDraft& out, bool looseAction,
+              const std::vector<document::Style>* styles) -> bool;
 }  // namespace
 
-auto FromRule(const Value& rule, const gamedata::GameData& game, RuleDraft& out) -> bool { return ReadRule(rule, game, out, false); }
+auto FromRule(const Value& rule, const gamedata::GameData& game, RuleDraft& out, const std::vector<document::Style>* styles) -> bool {
+    return ReadRule(rule, game, out, false, styles);
+}
 
 namespace {
 
-auto ReadRule(const Value& rule, const gamedata::GameData& game, RuleDraft& out, bool looseAction) -> bool {
+auto ReadRule(const Value& rule, const gamedata::GameData& game, RuleDraft& out, bool looseAction,
+              const std::vector<document::Style>* styles) -> bool {
     out = RuleDraft{};
     if (!rule.IsObject()) return false;
     const auto truthy = [&rule](const char* key) {
@@ -587,6 +658,18 @@ auto ReadRule(const Value& rule, const gamedata::GameData& game, RuleDraft& out,
     else if (truthy("show") || look.Any()) out.action = hasLevels ? DraftAction::Show : DraftAction::AlwaysShow;
     else if (looseAction) out.action = DraftAction::Style;
     else return false;
+    // A shared style the rule uses: its parts are the look, the rule's own keys over them (what it does is decided by
+    // the rule's own keys, as before).
+    if (const Value* uses = rule.Find("useStyle"); uses != nullptr && uses->IsString() && styles != nullptr) {
+        for (const document::Style& st : *styles) {
+            if (st.name != uses->Str() || !st.value.IsObject()) continue;
+            Look whole;
+            TakeStyle(whole, st.name, st.value);
+            ReadLook(whole, rule);
+            out.look = std::move(whole);
+            break;
+        }
+    }
 
     // The items.
     const std::vector<std::string> quality = names(rule.Find("quality"));
@@ -676,8 +759,8 @@ auto SameValue(const Value* a, const Value* b) -> bool {
 
 }  // namespace
 
-auto EditFromRule(const Value& rule, const gamedata::GameData& game, RuleDraft& out) -> bool {
-    if (!ReadRule(rule, game, out, true)) return false;
+auto EditFromRule(const Value& rule, const gamedata::GameData& game, RuleDraft& out, const std::vector<document::Style>* styles) -> bool {
+    if (!ReadRule(rule, game, out, true, styles)) return false;
     out.replacing = true;
     Tidy(out, game);
     if (!Complete(out)) return false;

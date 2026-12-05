@@ -179,8 +179,12 @@ private:
     overlay::Label styleNote_;
     struct Preset {
         std::string label;
-        document::Value look;
+        std::string name;     // the style's name in the filter
+        document::Value look; // its keys
     };
+    void SyncStylePick();
+    void UpdateStyleNote();
+    void SaveStyleNow();
     std::vector<Preset> presets_;
     void RebuildPresets();
     void SyncLookInputs();  // the sound list and chat text from draft_.look (the rest follows Changed)

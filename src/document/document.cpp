@@ -1176,6 +1176,20 @@ auto Document::SetSetting(std::string_view key, const Value& value, std::string_
     return SetMember(root, key, value, before);
 }
 
+auto Document::SetStyle(std::string_view name, const Value& value) -> Status {
+    if (Nd(syntax_.root).type != Type::Object) return {"the filter is not an object"};
+    int found = FindMember(syntax_, text_, syntax_.root, "styles");
+    if (found < 0) {
+        Status made = SetSetting("styles", Value::Object(), "rules");
+        if (!made) return made;
+        found = FindMember(syntax_, text_, syntax_.root, "styles");
+        if (found < 0) return {"the styles could not be made"};
+    }
+    const int styles = Nd(syntax_.root).items[static_cast<std::size_t>(found)].node;
+    if (Nd(styles).type != Type::Object) return {"\"styles\" is not an object"};
+    return SetMember(styles, name, value, {});
+}
+
 auto Document::RemoveSetting(std::string_view key) -> Status {
     if (Nd(syntax_.root).type != Type::Object) return {"the filter is not an object"};
     while (FindMember(syntax_, text_, syntax_.root, key) >= 0) {

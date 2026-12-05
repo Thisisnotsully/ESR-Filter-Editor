@@ -22,23 +22,24 @@ auto OpenRuleEditor(Ui& ui, const std::shared_ptr<Loaded>& loaded, const std::st
     if (id.empty()) return UiText("This rule has no id (R### or U###), so it cannot be edited.");
     const edit::Session& session = *loaded->session;
     RuleDraft draft;
+    const std::vector<document::Style>* styles = &loaded->doc.Styles();  // the view's: the filter's and the player's
     const auto open = [&ui, styleStep](std::shared_ptr<AddRuleView> steps) {
         if (styleStep && steps->StepUsed(AddRuleView::Step::Look)) steps->GoTo(AddRuleView::Step::Look);
         ui.PushView(std::move(steps));
     };
     if (const edit::OwnRule* own = session.Own(id); own != nullptr) {
-        if (own->replaces.empty() && FromRule(own->rule, *loaded->game, draft)) {  // made with the steps
+        if (own->replaces.empty() && FromRule(own->rule, *loaded->game, draft, styles)) {  // made with the steps
             open(std::make_shared<AddRuleView>(loaded, draft, id));
             return {};
         }
-        if (EditFromRule(own->rule, *loaded->game, draft)) {
+        if (EditFromRule(own->rule, *loaded->game, draft, styles)) {
             open(std::make_shared<AddRuleView>(loaded, draft, id, own->replaces));
             return {};
         }
         return UiText("The steps cannot tell which items this rule is for, so they cannot edit it.");
     }
     if (session.AuthorRule(id) == nullptr) return UiText("This rule cannot be edited.");
-    if (!EditFromRule(session.Effective(id), *loaded->game, draft))
+    if (!EditFromRule(session.Effective(id), *loaded->game, draft, styles))
         return UiText("The steps cannot tell which items this rule is for, so they cannot edit it. Its strictness levels, what it does and its items can still be changed here.");
     open(std::make_shared<AddRuleView>(loaded, draft, std::string{}, id));
     return {};

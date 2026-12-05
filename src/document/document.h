@@ -158,6 +158,8 @@ public:
     auto SetSetting(std::string_view key, const Value& value, std::string_view beforeKey = {}) -> Status;
     // Removes a top-level member (every copy of the key); fine when there is none.
     auto RemoveSetting(std::string_view key) -> Status;
+    // Sets a style in "styles" (made before "rules" when missing); an existing one keeps its place.
+    auto SetStyle(std::string_view name, const Value& value) -> Status;
 
 private:
     // Where a rule's or heading's text is.

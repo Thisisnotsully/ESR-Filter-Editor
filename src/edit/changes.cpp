@@ -464,6 +464,14 @@ auto Merge(std::string_view authorText, const ChangeSet& changes, const MergeOpt
         if (!status) return fail("rule " + id, status);
     }
 
+    // The player's styles.
+    for (const document::Member& s : options.styles) {
+        for (const document::Style& author : doc.Styles())
+            if (author.name == s.key && !(author.value == s.value))
+                result.notes.push_back("your style " + s.key + " has the same name as one of the filter's; yours is used");
+        if (const document::Status status = doc.SetStyle(s.key, s.value); !status) return fail("the style " + s.key, status);
+    }
+
     // The player's settings.
     for (const document::Member& m : changes.settings) {
         if (const document::Status status = doc.SetSetting(m.key, m.value); !status) return fail("the setting " + m.key, status);
